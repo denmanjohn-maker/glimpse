@@ -11,7 +11,7 @@ struct GlimpseApp: App {
         #if os(macOS)
         Settings {
             SettingsView(model: model)
-                .frame(width: 480, height: 560)
+                .frame(width: 480, height: 680)
         }
         #endif
     }

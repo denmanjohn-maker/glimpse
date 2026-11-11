@@ -37,7 +37,18 @@ final class GoogleImageSearchProviderTests: XCTestCase {
         XCTAssertEqual(request.queryValue("searchType"), "image")
         XCTAssertEqual(request.queryValue("num"), "3")
         XCTAssertEqual(request.queryValue("start"), "1")
-        XCTAssertEqual(request.queryValue("safe"), "active")
+        XCTAssertEqual(request.queryValue("imgSize"), "large")
+        XCTAssertEqual(request.queryValue("safe"), "off")
+    }
+
+    func testMapsSafeSearchLevels() throws {
+        func safe(_ level: SafeSearch) throws -> String? {
+            try GoogleImageSearchProvider(apiKey: "KEY", searchEngineID: "CX", safeSearch: level, client: StubHTTPClient([]))
+                .makeRequest(query: "cats", start: 1, num: 10).queryValue("safe")
+        }
+        XCTAssertEqual(try safe(.off), "off")
+        XCTAssertEqual(try safe(.moderate), "active")
+        XCTAssertEqual(try safe(.strict), "active")
     }
 
     func testPaginatesUntilCountReached() async throws {
@@ -103,7 +114,7 @@ final class GoogleImageSearchProviderTests: XCTestCase {
         )
         await XCTAssertThrowsAsync(
             try await GoogleImageSearchProvider(apiKey: "", searchEngineID: "CX", client: client).search(query: "cats", count: 5),
-            ImageSearchError.missingCredentials(provider: "Google")
+            ImageSearchError.missingCredentials(provider: "Google Custom Search")
         )
         XCTAssertTrue(client.requests.isEmpty)
     }
@@ -112,6 +123,18 @@ final class GoogleImageSearchProviderTests: XCTestCase {
         let client = StubHTTPClient([.init(statusCode: 403, body: "{}")])
         let provider = GoogleImageSearchProvider(apiKey: "KEY", searchEngineID: "CX", client: client)
         await XCTAssertThrowsAsync(try await provider.search(query: "cats", count: 5), ImageSearchError.httpStatus(403))
+    }
+
+    func testSurfacesTheServiceErrorMessage() async {
+        let body = "{\"error\": {\"code\": 429, \"message\": \"Quota exceeded for quota metric 'Queries'\"}}"
+        let client = StubHTTPClient([.init(statusCode: 429, body: body)])
+        let provider = GoogleImageSearchProvider(apiKey: "KEY", searchEngineID: "CX", client: client)
+        let expected = ImageSearchError.httpStatus(429, message: "Quota exceeded for quota metric 'Queries'")
+        await XCTAssertThrowsAsync(try await provider.search(query: "cats", count: 5), expected)
+        XCTAssertEqual(
+            expected.errorDescription,
+            "The search service refused the request (HTTP 429): Quota exceeded for quota metric 'Queries'"
+        )
     }
 
     func testMapsMalformedJSON() async {

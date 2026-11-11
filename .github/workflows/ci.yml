@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build & test (Swift package)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+
+  app:
+    name: Build app (${{ matrix.name }})
+    # macos-15 is the Release workflow's runner, so a green build here means
+    # the tagged build compiles too.
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            destination: generic/platform=macOS
+          - name: iPad
+            destination: generic/platform=iOS Simulator
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate --spec App/project.yml --project App
+      - name: Build
+        run: |
+          xcodebuild -project App/Glimpse.xcodeproj -scheme Glimpse -configuration Release \
+            -destination '${{ matrix.destination }}' build CODE_SIGNING_ALLOWED=NO

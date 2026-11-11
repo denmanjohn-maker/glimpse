@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b2a8f"/>
+      <stop offset="1" stop-color="#0e1238"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#ff7a59"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- A stack of slides, the front one playing. -->
+  <rect x="296" y="236" width="520" height="380" rx="44" fill="#ffffff" opacity="0.16" transform="rotate(9 556 426)"/>
+  <rect x="252" y="270" width="520" height="380" rx="44" fill="#ffffff" opacity="0.32" transform="rotate(4 512 460)"/>
+  <rect x="212" y="312" width="600" height="430" rx="52" fill="url(#front)"/>
+  <circle cx="330" cy="420" r="44" fill="#ffffff" opacity="0.9"/>
+  <path d="M212 690 L420 500 L560 640 L650 560 L812 700 L812 690 A52 52 0 0 1 760 742 L264 742 A52 52 0 0 1 212 690 Z" fill="#0e1238" opacity="0.28"/>
+  <path d="M462 452 L462 622 L612 537 Z" fill="#ffffff"/>
+</svg>

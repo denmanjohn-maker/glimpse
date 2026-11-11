@@ -6,14 +6,22 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Search") {
+            Section {
                 Picker("Provider", selection: $model.providerKind) {
                     ForEach(SearchProviderKind.allCases) { kind in
                         Text(kind.displayName).tag(kind)
                     }
                 }
                 Stepper("Results: \(model.resultCount)", value: $model.resultCount, in: 10...100, step: 10)
-                Toggle("Safe Search", isOn: $model.safeSearch)
+                Picker("SafeSearch", selection: $model.safeSearch) {
+                    ForEach(SafeSearch.allCases) { level in
+                        Text(level.displayName).tag(level)
+                    }
+                }
+            } header: {
+                Text("Search")
+            } footer: {
+                Text("SafeSearch Off asks the search engine not to filter anything, so results can include adult images. Google only offers Off and Strict.")
             }
 
             Section("Slideshow") {
@@ -23,6 +31,17 @@ struct SettingsView: View {
                     in: Slideshow.minimumInterval...Slideshow.maximumInterval,
                     step: 1
                 )
+                Toggle("Shuffle", isOn: $model.shuffleSlides)
+                Toggle("Loop", isOn: $model.loopSlides)
+            }
+
+            Section {
+                SecureField("API Key", text: $model.credentials.serpApiKey)
+                Link("Get a key at serpapi.com", destination: URL(string: "https://serpapi.com/manage-api-key")!)
+            } header: {
+                Text("SerpApi (Google and Bing)")
+            } footer: {
+                Text("One SerpApi key searches both Google Images and Bing Images. Each search uses one credit per 100 results.")
             }
 
             Section {
@@ -30,17 +49,9 @@ struct SettingsView: View {
                 TextField("Search Engine ID (cx)", text: $model.credentials.googleSearchEngineID)
                     .autocorrectionDisabled()
             } header: {
-                Text("Google Custom Search")
+                Text("Google Custom Search (legacy)")
             } footer: {
-                Text("Create a Programmable Search Engine with Image Search enabled and an API key for the Custom Search JSON API.")
-            }
-
-            Section {
-                SecureField("Subscription Key", text: $model.credentials.bingSubscriptionKey)
-            } header: {
-                Text("Bing Image Search")
-            } footer: {
-                Text("Uses the Bing Image Search v7 API (Ocp-Apim-Subscription-Key).")
+                Text("Only for existing Custom Search JSON API keys. Google closed this API to new customers and switches it off on January 1, 2027.")
             }
         }
         .formStyle(.grouped)

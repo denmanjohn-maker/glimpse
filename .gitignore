@@ -10,3 +10,8 @@ xcuserdata/
 DerivedData/
 
 .DS_Store
+
+# Local app builds and release packaging
+build/
+dist/
+node_modules/

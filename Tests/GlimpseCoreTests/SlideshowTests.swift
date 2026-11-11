@@ -75,4 +75,33 @@ final class SlideshowTests: XCTestCase {
         nonLooping.remove(images[2])
         XCTAssertEqual(nonLooping.current, images[1])
     }
+
+    func testUpcomingIsTheImageAdvanceMovesTo() {
+        var slideshow = Slideshow(images: images)
+        XCTAssertEqual(slideshow.upcoming, images[1])
+        slideshow.jump(to: 2)
+        XCTAssertEqual(slideshow.upcoming, images[0])
+
+        let nonLooping = Slideshow(images: images, startIndex: 2, loops: false)
+        XCTAssertNil(nonLooping.upcoming)
+        XCTAssertNil(Slideshow(images: [images[0]]).upcoming)
+        XCTAssertNil(Slideshow(images: []).upcoming)
+    }
+
+    func testShuffleKeepsTheCurrentImageFirst() {
+        let many = (1...20).map {
+            ImageResult(title: "Image \($0)", imageURL: URL(string: "https://img.example.com/\($0).jpg")!)
+        }
+        var slideshow = Slideshow(images: many, startIndex: 7)
+        slideshow.shuffle()
+
+        XCTAssertEqual(slideshow.currentIndex, 0)
+        XCTAssertEqual(slideshow.current, many[7])
+        XCTAssertEqual(Set(slideshow.images), Set(many))
+        XCTAssertEqual(slideshow.images.count, many.count)
+
+        var single = Slideshow(images: [many[0]])
+        single.shuffle()
+        XCTAssertEqual(single.current, many[0])
+    }
 }

@@ -5,6 +5,9 @@ import FoundationNetworking
 
 /// Image search backed by the Google Custom Search JSON API.
 ///
+/// Legacy: Google closed this API to new customers and discontinues it on
+/// January 1, 2027. Prefer `SerpApiImageSearchProvider`.
+///
 /// Requires an API key and a Programmable Search Engine ID (`cx`) with
 /// image search enabled. See https://developers.google.com/custom-search/v1/overview
 public struct GoogleImageSearchProvider: ImageSearchProvider {
@@ -14,13 +17,13 @@ public struct GoogleImageSearchProvider: ImageSearchProvider {
     /// The API rejects requests where `start + num` exceeds 100.
     static let maxResults = 100
 
-    public let name = "Google"
+    public let name = "Google Custom Search"
     public let apiKey: String
     public let searchEngineID: String
-    public let safeSearch: Bool
+    public let safeSearch: SafeSearch
     private let client: HTTPClient
 
-    public init(apiKey: String, searchEngineID: String, safeSearch: Bool = true, client: HTTPClient = URLSessionHTTPClient()) {
+    public init(apiKey: String, searchEngineID: String, safeSearch: SafeSearch = .off, client: HTTPClient = URLSessionHTTPClient()) {
         self.apiKey = apiKey
         self.searchEngineID = searchEngineID
         self.safeSearch = safeSearch
@@ -65,9 +68,12 @@ public struct GoogleImageSearchProvider: ImageSearchProvider {
             URLQueryItem(name: "cx", value: searchEngineID),
             URLQueryItem(name: "q", value: query),
             URLQueryItem(name: "searchType", value: "image"),
+            // Slides fill the screen, so skip icon and thumbnail sized images.
+            URLQueryItem(name: "imgSize", value: "large"),
             URLQueryItem(name: "num", value: String(num)),
             URLQueryItem(name: "start", value: String(start)),
-            URLQueryItem(name: "safe", value: safeSearch ? "active" : "off"),
+            // The API only knows "active" and "off".
+            URLQueryItem(name: "safe", value: safeSearch == .off ? "off" : "active"),
         ]
         guard let url = components.url else { throw ImageSearchError.invalidRequest }
         var request = URLRequest(url: url)
@@ -96,7 +102,7 @@ private struct GoogleResponse: Decodable {
                 title: title ?? "",
                 imageURL: imageURL,
                 thumbnailURL: URL.secureImageURL(image?.thumbnailLink),
-                sourcePageURL: image?.contextLink.flatMap(URL.init(string:)),
+                sourcePageURL: URL.webPageURL(image?.contextLink),
                 width: image?.width,
                 height: image?.height
             )
