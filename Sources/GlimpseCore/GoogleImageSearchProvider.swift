@@ -34,7 +34,7 @@ public struct GoogleImageSearchProvider: ImageSearchProvider {
             throw ImageSearchError.missingCredentials(provider: name)
         }
 
-        let wanted = min(max(count, 1), Self.maxResults)
+        let wanted = min(max(count, 0), Self.maxResults)
         var results: [ImageResult] = []
         var seen = Set<URL>()
         var start = 1
