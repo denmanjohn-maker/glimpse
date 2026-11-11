@@ -45,23 +45,54 @@ echo "macOS will show one or more dialogs asking to allow access; enter your log
 echo "password and click Allow (or Always Allow) for each."
 echo
 p12_password=$(openssl rand -base64 24)
+# `security export` cannot pick one identity: it writes every identity in the
+# keychain. Those must not all end up in a GitHub secret, so the export goes
+# into a throwaway keychain, everything except the selected Developer ID
+# identity is deleted from it, and only what is left is exported again.
 security export -k "$HOME/Library/Keychains/login.keychain-db" -t identities -f pkcs12 \
-  -P "$p12_password" -o "$tmp/cert.p12"
-# Verify the way the workflow will use it: import into a throwaway keychain
-# and look for the identity there. (The bundled openssl is LibreSSL and
-# cannot read the PKCS#12 format that recent macOS versions export.)
+  -P "$p12_password" -o "$tmp/all.p12"
+
+# Print the SHA-1 hash of each identity in a keychain, once.
+identity_hashes() { # identity_hashes <keychain>
+  security find-identity "$1" | sed -n 's/^ *[0-9]*) \([0-9A-F]\{40\}\) .*/\1/p' | sort -u
+}
+# Create an unlocked throwaway keychain and import a .p12 into it.
+import_into_temp_keychain() { # import_into_temp_keychain <keychain> <p12>
+  local password
+  password=$(openssl rand -hex 16)
+  security create-keychain -p "$password" "$1"
+  security set-keychain-settings "$1"
+  security unlock-keychain -p "$password" "$1"
+  security import "$2" -k "$1" -P "$p12_password" -A > /dev/null
+}
+
+filter_keychain="$tmp/filter.keychain-db"
+import_into_temp_keychain "$filter_keychain" "$tmp/all.p12"
+rm -f "$tmp/all.p12"
+for hash in $(identity_hashes "$filter_keychain"); do
+  [ "$hash" = "$IDENTITY_HASH" ] || security delete-identity -Z "$hash" "$filter_keychain" > /dev/null
+done
+security export -k "$filter_keychain" -t identities -f pkcs12 -P "$p12_password" -o "$tmp/cert.p12"
+security delete-keychain "$filter_keychain"
+
+# Verify the way the workflow will use it: import into a second throwaway
+# keychain and check it holds the selected identity and nothing else. (The
+# bundled openssl is LibreSSL and cannot read the PKCS#12 format that recent
+# macOS versions export.)
 verify_keychain="$tmp/verify.keychain-db"
-verify_password=$(openssl rand -hex 16)
-security create-keychain -p "$verify_password" "$verify_keychain"
-security import "$tmp/cert.p12" -k "$verify_keychain" -P "$p12_password" \
-  -T /usr/bin/codesign -T /usr/bin/security > /dev/null
-found=$(security find-identity -v -p codesigning "$verify_keychain")
+import_into_temp_keychain "$verify_keychain" "$tmp/cert.p12"
+exported=$(identity_hashes "$verify_keychain")
+security find-identity -v -p codesigning "$verify_keychain"
 security delete-keychain "$verify_keychain"
-echo "$found"
-echo "$found" | grep -q 'Developer ID Application' \
-  || die "the exported .p12 does not contain the Developer ID Application certificate.
+[ -n "$exported" ] || die "the exported .p12 contains no identity.
 If macOS asked to allow access to the private key and you clicked Deny, run this
 script again and click Allow."
+[ "$exported" = "$IDENTITY_HASH" ] || die "the .p12 to upload should contain only
+$IDENTITY_NAME ($IDENTITY_HASH)
+but contains these identities:
+$exported
+Nothing was uploaded."
+note "The .p12 contains only $IDENTITY_NAME"
 
 # 4. Store the secrets.
 note "Storing secrets on $repo"

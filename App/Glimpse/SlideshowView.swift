@@ -14,7 +14,10 @@ struct SlideshowView: View {
     /// Bumped on every interaction to restart the controls' auto-hide timer.
     @State private var interaction = 0
     #if os(macOS)
-    @State private var enteredFullScreen = false
+    /// The window this slideshow took full screen, to restore on close.
+    @State private var fullScreenWindow: NSWindow?
+    /// When pointer movement last counted as an interaction.
+    @State private var lastHover = Date.distantPast
     #endif
     @FocusState private var isFocused: Bool
     @Environment(\.openURL) private var openURL
@@ -91,8 +94,16 @@ struct SlideshowView: View {
         )
         #if os(macOS)
         .onContinuousHover { phase in
-            guard case .active = phase, !showControls else { return }
-            withAnimation { showControls = true }
+            guard case .active = phase else { return }
+            // A moving pointer keeps the controls up. Movement arrives many
+            // times a second, so only count it twice a second.
+            let now = Date()
+            if !showControls {
+                withAnimation { showControls = true }
+            } else if now.timeIntervalSince(lastHover) < 0.5 {
+                return
+            }
+            lastHover = now
             interaction += 1
         }
         #endif
@@ -227,16 +238,18 @@ struct SlideshowView: View {
         #if os(macOS)
         guard let window = NSApp.keyWindow ?? NSApp.mainWindow, !window.styleMask.contains(.fullScreen) else { return }
         window.toggleFullScreen(nil)
-        enteredFullScreen = true
+        fullScreenWindow = window
         #endif
     }
 
     /// Restores the window, but only if the slideshow was what made it full screen.
     private func leaveFullScreen() {
         #if os(macOS)
-        guard enteredFullScreen else { return }
-        enteredFullScreen = false
-        if let window = NSApp.windows.first(where: { $0.styleMask.contains(.fullScreen) }) {
+        // Only this slideshow's own window: another Glimpse window may be
+        // full screen for its own reasons.
+        guard let window = fullScreenWindow else { return }
+        fullScreenWindow = nil
+        if window.styleMask.contains(.fullScreen) {
             window.toggleFullScreen(nil)
         }
         #endif

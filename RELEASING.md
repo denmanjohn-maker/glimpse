@@ -11,7 +11,7 @@ The **Release** workflow then runs the tests, builds a universal (arm64 + x86_64
 - `Glimpse-<version>.zip`
 - `SHA256SUMS`
 
-Release notes are auto-generated from merged PRs. Tags with a suffix (`v0.2.0-rc1`) are marked pre-release. The workflow fails early if the tag doesn't match `MARKETING_VERSION`.
+Release notes are auto-generated from merged PRs. Tags with a suffix (`v0.2.0-rc1`) are marked pre-release; the suffix is not part of the app version, so `v0.2.0-rc1` and `v0.2.0` both need `MARKETING_VERSION: "0.2.0"`. The workflow fails early if the tag's version doesn't match `MARKETING_VERSION`.
 
 The iPad app is not part of the release; build it from Xcode (see the README).
 

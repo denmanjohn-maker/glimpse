@@ -61,10 +61,6 @@ struct SearchView: View {
                 .toolbar(slideshow == nil ? .automatic : .hidden, for: .windowToolbar)
                 #endif
         }
-        .onChange(of: model.providerKind) {
-            // Show the same search on the newly picked engine.
-            if model.hasSearched { model.search() }
-        }
     }
 
     @ViewBuilder

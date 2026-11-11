@@ -20,7 +20,13 @@ final class AppModel {
     // MARK: Settings (persisted)
 
     var providerKind: SearchProviderKind {
-        didSet { defaults.set(providerKind.rawValue, forKey: Keys.provider) }
+        didSet {
+            defaults.set(providerKind.rawValue, forKey: Keys.provider)
+            // Show the same search on the newly picked engine. Done here, not
+            // in a view: every window shares this model, and each view
+            // reacting would run (and bill) the search once per window.
+            if providerKind != oldValue, hasSearched { search() }
+        }
     }
     var resultCount: Int {
         didSet { defaults.set(resultCount, forKey: Keys.resultCount) }
