@@ -38,7 +38,7 @@ public struct BingImageSearchProvider: ImageSearchProvider {
             throw ImageSearchError.missingCredentials(provider: name)
         }
 
-        let wanted = max(count, 1)
+        let wanted = max(count, 0)
         var results: [ImageResult] = []
         var seen = Set<URL>()
         var offset = 0
