@@ -24,15 +24,24 @@ struct SettingsView: View {
                 Text("SafeSearch Off asks the search engine not to filter anything, so results can include adult images. Google only offers Off and Strict.")
             }
 
-            Section("Slideshow") {
+            Section {
                 LabeledContent("Seconds per Image", value: "\(Int(model.slideInterval))")
                 Slider(
                     value: $model.slideInterval,
                     in: Slideshow.minimumInterval...Slideshow.maximumInterval,
                     step: 1
                 )
+                Picker("Transition", selection: $model.transition) {
+                    ForEach(SlideTransition.allCases) { transition in
+                        Text(transition.displayName).tag(transition)
+                    }
+                }
                 Toggle("Shuffle", isOn: $model.shuffleSlides)
                 Toggle("Loop", isOn: $model.loopSlides)
+            } header: {
+                Text("Slideshow")
+            } footer: {
+                Text("Timing and transition can also be changed while a slideshow is playing. To show it on an Apple TV or other AirPlay display, turn on Screen Mirroring to it in Control Center, then use the AirPlay button in the slideshow.")
             }
 
             Section {

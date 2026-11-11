@@ -44,6 +44,36 @@ final class AppModel {
     var loopSlides: Bool {
         didSet { defaults.set(loopSlides, forKey: Keys.loopSlides) }
     }
+    var transition: SlideTransition {
+        didSet {
+            defaults.set(transition.rawValue, forKey: Keys.transition)
+            activeTransition = transition.resolved()
+        }
+    }
+
+    // MARK: Slideshow state shared with a second display
+
+    /// The effect for the next slide change. Differs from `transition` only
+    /// for `.random`, where it is re-picked after every slide.
+    var activeTransition: SlideTransition = .fade
+    /// The slide a running slideshow is on, mirrored by `ExternalDisplayView`.
+    var externalSlide: ImageResult?
+    /// Name of the second display currently showing the slideshow, if any.
+    var externalDisplayName: String?
+    /// The display last chosen on the Mac, used again for the next slideshow.
+    var preferredExternalDisplay: String?
+    /// Bumped when displays are connected or removed, so menus listing them refresh.
+    var displayChanges = 0
+
+    /// Seconds per image offered in menus.
+    static let intervalPresets: [TimeInterval] = [2, 3, 5, 8, 10, 15, 20, 30, 45, 60]
+    static let intervalRange = Slideshow.minimumInterval...Slideshow.maximumInterval
+    /// The presets, plus the current value when it lies between two of them.
+    var intervalChoices: [TimeInterval] {
+        Self.intervalPresets.contains(slideInterval)
+            ? Self.intervalPresets
+            : (Self.intervalPresets + [slideInterval]).sorted()
+    }
     /// API keys are stored in the Keychain, never in UserDefaults.
     var credentials: SearchCredentials {
         didSet {
@@ -64,6 +94,9 @@ final class AppModel {
     @ObservationIgnored private let keychain: KeychainStore
     @ObservationIgnored private var searchTask: Task<Void, Never>?
 
+    /// The one model every window, and the second display, shares.
+    static let shared = AppModel()
+
     init(defaults: UserDefaults = .standard, keychain: KeychainStore = KeychainStore(service: "Glimpse")) {
         self.defaults = defaults
         self.keychain = keychain
@@ -73,6 +106,9 @@ final class AppModel {
         slideInterval = defaults.object(forKey: Keys.slideInterval) as? TimeInterval ?? 5
         shuffleSlides = defaults.object(forKey: Keys.shuffleSlides) as? Bool ?? false
         loopSlides = defaults.object(forKey: Keys.loopSlides) as? Bool ?? true
+        let transition = defaults.string(forKey: Keys.transition).flatMap(SlideTransition.init(rawValue:)) ?? .fade
+        self.transition = transition
+        activeTransition = transition.resolved()
         credentials = SearchCredentials(
             serpApiKey: keychain.string(for: Keys.serpApiKey) ?? "",
             googleAPIKey: keychain.string(for: Keys.googleAPIKey) ?? "",
@@ -119,6 +155,7 @@ final class AppModel {
         static let slideInterval = "slideInterval"
         static let shuffleSlides = "shuffleSlides"
         static let loopSlides = "loopSlides"
+        static let transition = "slideTransition"
         static let serpApiKey = "serpApiKey"
         static let googleAPIKey = "googleAPIKey"
         static let googleSearchEngineID = "googleSearchEngineID"

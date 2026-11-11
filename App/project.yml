@@ -28,8 +28,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.jdenman.glimpse
         PRODUCT_NAME: Glimpse
         # Must match the release tag (scripts/check-version.sh).
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Glimpse
@@ -39,6 +39,9 @@ targets:
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # Scene manifest: lets iPadOS hand the app a scene for an external
+        # (wired or AirPlay) display.
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Glimpse/Glimpse.entitlements
         CODE_SIGN_STYLE: Automatic

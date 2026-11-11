@@ -51,12 +51,31 @@ network regardless of this setting.
 
 * Click a thumbnail to start the slideshow at that image, or use the play toolbar button.
 * On the Mac the slideshow takes the window full screen and restores it when you close.
-* ← / → or swipe to move, space plays or pauses, esc closes.
+* ← / → or swipe to move, ↑ / ↓ change the seconds per image, space plays or pauses, esc closes.
+* The controls at the top set the seconds per image and the transition (None, Fade, Slide,
+  Zoom, Blur, Ken Burns, Random) while the slideshow plays. Both are also in Settings.
 * Controls fade out while playing; move the pointer or tap to bring them back. They include
   shuffle and a button that opens the page the image came from.
 * The next image is downloaded ahead of time, and a slide's timer starts when its image is
   on screen. Images that fail to load are skipped.
 * Seconds per image, shuffle, loop and the number of results are in Settings.
+
+On the Mac, the **Slideshow** menu in the menu bar has the same controls: Transition,
+Seconds per Image (<kbd>⌘]</kbd> longer, <kbd>⌘[</kbd> shorter), Shuffle, Loop and
+Show on Second Display. They work before and during a slideshow.
+
+## AirPlay and second displays
+
+Glimpse shows the slideshow full screen, without controls, on a second display while you
+keep the controls on your Mac or iPad. An AirPlay destination counts as a display once
+Screen Mirroring is on; Apple offers apps no way to start AirPlay for still images themselves.
+
+* **Mac:** Control Center → Screen Mirroring → choose the Apple TV or AirPlay display (set it
+  to *Use As Separate Display* to keep your Mac's own screen free). In the slideshow, click
+  the AirPlay button and pick that display. A wired monitor or projector works the same way.
+  Glimpse reuses the display for the next slideshow until you choose *Stop Showing*.
+* **iPad:** Control Center → Screen Mirroring → choose the destination. Glimpse takes over
+  that screen automatically whenever it is the app in front.
 
 ## Building from source
 
