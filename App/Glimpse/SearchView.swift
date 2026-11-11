@@ -132,13 +132,7 @@ struct SearchView: View {
     }
 
     private func slideshowView(for request: SlideshowRequest) -> some View {
-        SlideshowView(
-            images: model.results,
-            startIndex: request.startIndex,
-            interval: model.slideInterval,
-            loops: model.loopSlides,
-            shuffled: model.shuffleSlides
-        ) {
+        SlideshowView(model: model, startIndex: request.startIndex) {
             slideshow = nil
         }
     }
