@@ -47,7 +47,8 @@ struct SlideshowCommands: Commands {
     private var secondDisplayMenu: some View {
         // Read so the menu is rebuilt when displays come and go.
         let _ = model.displayChanges
-        let screens = ExternalDisplayWindow.otherScreens(than: nil)
+        let output = ExternalDisplayWindow.shared
+        let screens = output.otherScreens()
         Menu("Show on Second Display") {
             if screens.isEmpty {
                 Text("No other display connected")
@@ -56,18 +57,18 @@ struct SlideshowCommands: Commands {
             } else {
                 ForEach(screens, id: \.self) { screen in
                     Toggle(screen.localizedName, isOn: Binding(
-                        get: { model.preferredExternalDisplay == screen.localizedName },
+                        get: { output.isPreferred(screen, model: model) },
                         set: { isOn in
                             if isOn {
-                                model.preferredExternalDisplay = screen.localizedName
+                                output.remember(screen, model: model)
                                 // A running slideshow moves there right away;
                                 // otherwise the next one starts there.
-                                if model.externalSlide != nil {
-                                    ExternalDisplayWindow.shared.show(on: screen, model: model)
+                                if model.externalOwner != nil {
+                                    output.show(on: screen, model: model)
                                 }
                             } else {
-                                model.preferredExternalDisplay = nil
-                                ExternalDisplayWindow.shared.close(model: model)
+                                output.remember(nil, model: model)
+                                output.close(model: model)
                             }
                         }
                     ))
@@ -76,8 +77,8 @@ struct SlideshowCommands: Commands {
             if model.preferredExternalDisplay != nil {
                 Divider()
                 Button("Off") {
-                    model.preferredExternalDisplay = nil
-                    ExternalDisplayWindow.shared.close(model: model)
+                    output.remember(nil, model: model)
+                    output.close(model: model)
                 }
             }
         }

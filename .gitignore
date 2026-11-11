@@ -15,3 +15,6 @@ DerivedData/
 build/
 dist/
 node_modules/
+
+# Written by XcodeGen from App/project.yml
+App/Glimpse-Info.plist

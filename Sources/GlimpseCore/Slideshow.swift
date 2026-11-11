@@ -86,6 +86,27 @@ public struct Slideshow: Equatable, Sendable {
         currentIndex = 0
     }
 
+    /// Puts the images in the order they have in `ordered` (for example the
+    /// original search order, to undo a shuffle). The current image stays on
+    /// screen; images missing from `ordered` keep their relative order at the end.
+    public mutating func restoreOrder(_ ordered: [ImageResult]) {
+        guard images.count > 1 else { return }
+        let shown = current
+        var rank: [URL: Int] = [:]
+        for (index, image) in ordered.enumerated() where rank[image.id] == nil {
+            rank[image.id] = index
+        }
+        let sorted = images.enumerated().sorted { a, b in
+            let ra = rank[a.element.id] ?? (ordered.count + a.offset)
+            let rb = rank[b.element.id] ?? (ordered.count + b.offset)
+            return ra < rb
+        }
+        images = sorted.map(\.element)
+        if let shown, let index = images.firstIndex(of: shown) {
+            currentIndex = index
+        }
+    }
+
     public mutating func togglePlayback() {
         isPlaying = images.isEmpty ? false : !isPlaying
     }

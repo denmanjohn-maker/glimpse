@@ -104,4 +104,29 @@ final class SlideshowTests: XCTestCase {
         single.shuffle()
         XCTAssertEqual(single.current, many[0])
     }
+
+    func testRestoreOrderUndoesAShuffleAndKeepsTheCurrentImage() {
+        let many = (1...20).map {
+            ImageResult(title: "Image \($0)", imageURL: URL(string: "https://img.example.com/\($0).jpg")!)
+        }
+        var slideshow = Slideshow(images: many, startIndex: 7)
+        slideshow.shuffle()
+        slideshow.advance()
+        let shown = slideshow.current
+
+        slideshow.restoreOrder(many)
+
+        XCTAssertEqual(slideshow.images, many)
+        XCTAssertEqual(slideshow.current, shown)
+    }
+
+    func testRestoreOrderSkipsRemovedImages() {
+        var slideshow = Slideshow(images: [images[2], images[0], images[1]], startIndex: 1)
+        slideshow.remove(images[1])
+
+        slideshow.restoreOrder(images)
+
+        XCTAssertEqual(slideshow.images, [images[0], images[2]])
+        XCTAssertEqual(slideshow.current, images[0])
+    }
 }

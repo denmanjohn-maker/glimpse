@@ -44,16 +44,39 @@ final class ExternalDisplayWindow {
     static let shared = ExternalDisplayWindow()
 
     private var window: NSWindow?
-    private var screenNumber: NSNumber?
+    private var screenID: UInt32?
+    /// The window of the running slideshow, whose screen is never offered as
+    /// an output: the output would cover the slideshow's own controls.
+    weak var slideshowWindow: NSWindow?
 
-    static func number(of screen: NSScreen) -> NSNumber? {
-        screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+    static func id(of screen: NSScreen) -> UInt32? {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 
-    /// Screens other than the one `window` is on.
-    static func otherScreens(than window: NSWindow?) -> [NSScreen] {
-        let own = (window ?? NSApp.keyWindow ?? NSApp.mainWindow)?.screen ?? NSScreen.main
+    /// Screens the slideshow can be sent to: all but the one the slideshow
+    /// (or, with none running, the frontmost window) is on.
+    func otherScreens() -> [NSScreen] {
+        let own = (slideshowWindow ?? NSApp.keyWindow ?? NSApp.mainWindow)?.screen ?? NSScreen.main
         return NSScreen.screens.filter { $0 != own }
+    }
+
+    /// The remembered display among `otherScreens()`: by ID, else by name.
+    func preferredScreen(model: AppModel) -> NSScreen? {
+        let screens = otherScreens()
+        if let id = model.preferredExternalDisplayID, let screen = screens.first(where: { Self.id(of: $0) == id }) {
+            return screen
+        }
+        guard let name = model.preferredExternalDisplay else { return nil }
+        return screens.first { $0.localizedName == name }
+    }
+
+    func isPreferred(_ screen: NSScreen, model: AppModel) -> Bool {
+        preferredScreen(model: model) == screen
+    }
+
+    func remember(_ screen: NSScreen?, model: AppModel) {
+        model.preferredExternalDisplayID = screen.flatMap(Self.id(of:))
+        model.preferredExternalDisplay = screen?.localizedName
     }
 
     func show(on screen: NSScreen, model: AppModel) {
@@ -69,22 +92,22 @@ final class ExternalDisplayWindow {
         window.setFrame(screen.frame, display: true)
         window.orderFrontRegardless()
         self.window = window
-        screenNumber = Self.number(of: screen)
+        screenID = Self.id(of: screen)
         model.externalDisplayName = screen.localizedName
-        model.preferredExternalDisplay = screen.localizedName
+        remember(screen, model: model)
     }
 
     func close(model: AppModel) {
         window?.orderOut(nil)
         window = nil
-        screenNumber = nil
+        screenID = nil
         model.externalDisplayName = nil
     }
 
     /// Call when displays are connected, removed or rearranged.
     func screensChanged(model: AppModel) {
         guard let window else { return }
-        if let screen = NSScreen.screens.first(where: { Self.number(of: $0) == screenNumber }) {
+        if let screen = NSScreen.screens.first(where: { Self.id(of: $0) == screenID }) {
             window.setFrame(screen.frame, display: true)
         } else {
             // The display (for example the AirPlay receiver) went away.

@@ -61,7 +61,14 @@ final class AppModel {
     /// Name of the second display currently showing the slideshow, if any.
     var externalDisplayName: String?
     /// The display last chosen on the Mac, used again for the next slideshow.
+    /// The ID identifies it while it stays connected (two monitors of one
+    /// model share a name); the name finds it again after a reconnect, when
+    /// an AirPlay display can come back under a new ID.
+    var preferredExternalDisplayID: UInt32?
     var preferredExternalDisplay: String?
+    /// The slideshow that currently feeds the second display. Windows share
+    /// this model, so only the owner may update or clear the output.
+    var externalOwner: UUID?
     /// Bumped when displays are connected or removed, so menus listing them refresh.
     var displayChanges = 0
 

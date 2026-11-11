@@ -15,6 +15,8 @@ struct SlideshowView: View {
     @State private var displayedID: URL?
     /// Bumped on every interaction to restart the controls' auto-hide timer.
     @State private var interaction = 0
+    /// Identifies this slideshow as the one feeding the second display.
+    @State private var outputID = UUID()
     #if os(macOS)
     /// The window this slideshow took full screen, to restore on close.
     @State private var fullScreenWindow: NSWindow?
@@ -151,17 +153,31 @@ struct SlideshowView: View {
         }
         .onAppear {
             isFocused = true
-            model.externalSlide = slideshow.current
             enterFullScreen()
+            // The slideshow started last feeds the second display.
+            model.externalOwner = outputID
+            model.externalSlide = slideshow.current
             reconnectSecondDisplay()
         }
         .onDisappear {
-            model.externalSlide = nil
-            closeSecondDisplay()
+            // Another window's slideshow may have taken over the output since.
+            if model.externalOwner == outputID {
+                model.externalOwner = nil
+                model.externalSlide = nil
+                closeSecondDisplay()
+            }
             leaveFullScreen()
         }
         .onChange(of: slideshow.current) { _, current in
-            model.externalSlide = current
+            if model.externalOwner == outputID { model.externalSlide = current }
+        }
+        .onChange(of: model.shuffleSlides) { _, shuffled in
+            // Toggled while playing: reorder now, keeping the image on screen.
+            if shuffled {
+                slideshow.shuffle()
+            } else {
+                slideshow.restoreOrder(model.results)
+            }
         }
         .onChange(of: model.slideInterval) { _, seconds in
             // Changed from the menu bar or Settings while playing.
@@ -233,10 +249,11 @@ struct SlideshowView: View {
 
             HStack(spacing: 40) {
                 Button {
-                    slideshow.shuffle()
+                    // Same switch as the Slideshow menu and Settings.
+                    model.shuffleSlides.toggle()
                     interaction += 1
                 } label: {
-                    Label("Shuffle", systemImage: "shuffle")
+                    Label("Shuffle", systemImage: model.shuffleSlides ? "shuffle.circle.fill" : "shuffle")
                 }
                 .disabled(slideshow.images.count < 2)
 
@@ -331,7 +348,7 @@ struct SlideshowView: View {
     private var secondDisplayControl: some View {
         #if os(macOS)
         let _ = model.displayChanges
-        let screens = ExternalDisplayWindow.otherScreens(than: fullScreenWindow)
+        let screens = ExternalDisplayWindow.shared.otherScreens()
         Menu {
             if screens.isEmpty {
                 Text("No other display connected")
@@ -350,7 +367,7 @@ struct SlideshowView: View {
                 Divider()
                 Button("Stop Showing on \(name)") {
                     ExternalDisplayWindow.shared.close(model: model)
-                    model.preferredExternalDisplay = nil
+                    ExternalDisplayWindow.shared.remember(nil, model: model)
                 }
             }
         } label: {
@@ -389,9 +406,7 @@ struct SlideshowView: View {
     /// Shows the slideshow again on the display chosen last time, if it is still there.
     private func reconnectSecondDisplay() {
         #if os(macOS)
-        guard let name = model.preferredExternalDisplay else { return }
-        let screens = ExternalDisplayWindow.otherScreens(than: fullScreenWindow)
-        if let screen = screens.first(where: { $0.localizedName == name }) {
+        if let screen = ExternalDisplayWindow.shared.preferredScreen(model: model) {
             ExternalDisplayWindow.shared.show(on: screen, model: model)
         }
         #endif
@@ -400,6 +415,7 @@ struct SlideshowView: View {
     private func closeSecondDisplay() {
         #if os(macOS)
         ExternalDisplayWindow.shared.close(model: model)
+        ExternalDisplayWindow.shared.slideshowWindow = nil
         #endif
     }
 
@@ -408,7 +424,9 @@ struct SlideshowView: View {
     /// Takes the window full screen for the slideshow, unless it already is.
     private func enterFullScreen() {
         #if os(macOS)
-        guard let window = NSApp.keyWindow ?? NSApp.mainWindow, !window.styleMask.contains(.fullScreen) else { return }
+        guard let window = NSApp.keyWindow ?? NSApp.mainWindow else { return }
+        ExternalDisplayWindow.shared.slideshowWindow = window
+        guard !window.styleMask.contains(.fullScreen) else { return }
         window.toggleFullScreen(nil)
         fullScreenWindow = window
         #endif
