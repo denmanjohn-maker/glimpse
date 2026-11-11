@@ -51,6 +51,22 @@ final class GoogleImageSearchProviderTests: XCTestCase {
         XCTAssertEqual(client.requests.map { $0.queryValue("num") }, ["10", "5"])
     }
 
+    func testNeverRequestsBeyondAPILimit() async throws {
+        let pages = stride(from: 1, through: 91, by: 10).map { StubHTTPClient.Response(body: page($0...min($0 + 9, 99))) }
+        let client = StubHTTPClient(pages)
+        let provider = GoogleImageSearchProvider(apiKey: "KEY", searchEngineID: "CX", client: client)
+
+        let results = try await provider.search(query: "cats", count: 500)
+
+        XCTAssertEqual(results.count, 99)
+        for request in client.requests {
+            let start = Int(request.queryValue("start")!)!
+            let num = Int(request.queryValue("num")!)!
+            XCTAssertLessThanOrEqual(start + num, 100)
+        }
+        XCTAssertEqual(client.requests.last?.queryValue("num"), "9")
+    }
+
     func testStopsWhenPageIsShort() async throws {
         let client = StubHTTPClient([.init(body: page(1...4))])
         let provider = GoogleImageSearchProvider(apiKey: "KEY", searchEngineID: "CX", client: client)

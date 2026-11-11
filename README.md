@@ -41,7 +41,7 @@ They are stored in the Keychain.
 * **Google** – an API key for the
   [Custom Search JSON API](https://developers.google.com/custom-search/v1/overview) and
   the ID (`cx`) of a Programmable Search Engine with *Image search* enabled. The API
-  returns at most 10 results per request and 100 per query; Glimpse pages through them.
+  returns at most 10 results per request and fewer than 100 per query; Glimpse pages through them.
 * **Bing** – a Bing Search v7 subscription key (sent in the `Ocp-Apim-Subscription-Key`
   header). Microsoft retired the public Bing Search APIs in August 2025, so this provider
   only works with existing keys or a compatible endpoint

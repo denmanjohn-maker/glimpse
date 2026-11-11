@@ -11,7 +11,7 @@ public struct GoogleImageSearchProvider: ImageSearchProvider {
     public static let endpoint = URL(string: "https://www.googleapis.com/customsearch/v1")!
     /// The API returns at most 10 results per request.
     static let pageSize = 10
-    /// The API never returns more than 100 results for a query.
+    /// The API rejects requests where `start + num` exceeds 100.
     static let maxResults = 100
 
     public let name = "Google"
@@ -39,8 +39,8 @@ public struct GoogleImageSearchProvider: ImageSearchProvider {
         var seen = Set<URL>()
         var start = 1
 
-        while results.count < wanted, start <= Self.maxResults {
-            let num = min(Self.pageSize, wanted - results.count, Self.maxResults - start + 1)
+        while results.count < wanted, start < Self.maxResults {
+            let num = min(Self.pageSize, wanted - results.count, Self.maxResults - start)
             let request = try makeRequest(query: query, start: start, num: num)
             let response = try await client.fetchJSON(GoogleResponse.self, for: request)
             let items = response.items ?? []
