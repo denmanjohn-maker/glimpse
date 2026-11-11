@@ -1,65 +1,96 @@
-# glimpse
-Search meets an image gallery sildeshow
+# Glimpse
 
-Glimpse is a SwiftUI app for **iPad and macOS**. You type an image search term, it searches
-**Google** or **Bing** for images, and plays the results as a full screen slideshow.
+Search meets an image gallery slideshow.
+
+Glimpse is a SwiftUI app for **macOS and iPad**. You type a search term, it fetches
+**Google Images** or **Bing Images** results, and plays them as a full screen slideshow.
+
+## Install (Mac)
+
+1. Download `Glimpse-<version>.dmg` from the
+   [latest release](https://github.com/denmanjohn-maker/glimpse/releases/latest).
+2. Open it and drag **Glimpse** to **Applications**.
+3. Open Glimpse, press <kbd>⌘,</kbd> and paste your SerpApi key (below).
+
+Requires macOS 14 or later. Releases are universal (Apple silicon and Intel). If a release
+says it is not notarized, macOS will ask for confirmation the first time: System Settings →
+Privacy & Security → Open Anyway.
+
+## Search key
+
+Glimpse gets its results from [SerpApi](https://serpapi.com), which returns the real Google
+Images and Bing Images result pages as JSON. One key covers both engines.
+
+1. Create an account at serpapi.com and copy the key from
+   [serpapi.com/manage-api-key](https://serpapi.com/manage-api-key).
+2. Paste it in Settings (gear button on iPad, <kbd>⌘,</kbd> on macOS). It is stored in the Keychain.
+
+A search costs one SerpApi credit per page of results: one for up to 100 Google images,
+and usually one or two for Bing. Switching the engine re-runs the search.
+
+Why not the search engines' own APIs? Microsoft retired the Bing Search APIs in August 2025,
+and Google has closed the Custom Search JSON API to new customers and switches it off on
+January 1, 2027. If you still have a Custom Search key, the **Google CSE (legacy)** provider
+keeps working until then.
+
+## SafeSearch
+
+Settings → **SafeSearch** is passed straight to the search engine:
+
+| Setting | Google Images | Bing Images |
+| --- | --- | --- |
+| **Off** (default) | `safe=off` | `safeSearch=off` |
+| Moderate | `safe=active` | `safeSearch=moderate` |
+| Strict | `safe=active` | `safeSearch=strict` |
+
+With **Off**, nothing is filtered and results can include adult images. Glimpse adds no
+filtering of its own. An engine can still apply filtering it enforces for your country or
+network regardless of this setting.
+
+## Using the slideshow
+
+* Click a thumbnail to start the slideshow at that image, or use the play toolbar button.
+* On the Mac the slideshow takes the window full screen and restores it when you close.
+* ← / → or swipe to move, space plays or pauses, esc closes.
+* Controls fade out while playing; move the pointer or tap to bring them back. They include
+  shuffle and a button that opens the page the image came from.
+* The next image is downloaded ahead of time, and a slide's timer starts when its image is
+  on screen. Images that fail to load are skipped.
+* Seconds per image, shuffle, loop and the number of results are in Settings.
+
+## Building from source
+
+Requirements: Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(`brew install xcodegen`).
+
+```sh
+make xcode   # generate App/Glimpse.xcodeproj and open it
+make app     # or: build an ad-hoc signed Mac app into build/
+make test    # unit tests for the core package
+```
+
+In Xcode pick the **Glimpse** scheme and run on **My Mac** or an iPad simulator. To run on
+an iPad, set your development team under *Signing & Capabilities*. The iPad app is not part
+of the GitHub releases.
+
+Releases are cut by pushing a version tag; see [RELEASING.md](RELEASING.md).
 
 ## Project layout
 
 ```
 Package.swift                  Swift package for the platform independent core
 Sources/GlimpseCore/           Search providers, models and slideshow state (no UI)
-  ImageSearchProvider.swift    `ImageSearchProvider` protocol, errors, provider factory
-  GoogleImageSearchProvider.swift  Google Custom Search JSON API (searchType=image)
-  BingImageSearchProvider.swift    Bing Image Search v7 API
-  HTTPClient.swift             Small HTTP abstraction (URLSession in the app, stubs in tests)
-  Slideshow.swift              Slideshow state: next/previous/play/pause/looping
-Tests/GlimpseCoreTests/        Unit tests (run on macOS and Linux)
-App/project.yml                XcodeGen spec for the multiplatform (iPad + macOS) app
+  ImageSearchProvider.swift      protocol, errors, SafeSearch, provider factory
+  SerpApiImageSearchProvider.swift  Google Images / Bing Images through SerpApi
+  GoogleImageSearchProvider.swift   Google Custom Search JSON API (legacy)
+  HTTPClient.swift               small HTTP abstraction (URLSession in the app, stubs in tests)
+  Slideshow.swift                slideshow state: next/previous/play/pause/loop/shuffle
+Tests/GlimpseCoreTests/        Unit tests
+App/project.yml                XcodeGen spec for the multiplatform (macOS + iPad) app
 App/Glimpse/                   SwiftUI app: search grid, slideshow, settings
+scripts/                       signing, notarization and version helpers
+.github/workflows/             CI and the tag-driven Mac release
 ```
 
-## Getting started
-
-Requirements: Xcode 15 or later, iPadOS 17 / macOS 14 or later, and
-[XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
-
-```sh
-cd App
-xcodegen generate
-open Glimpse.xcodeproj
-```
-
-Pick the **Glimpse** scheme and run on an iPad simulator or on **My Mac**. Set your
-development team under *Signing & Capabilities* to run on a device.
-
-## Search provider credentials
-
-Enter credentials in the app's Settings (gear button on iPad, <kbd>⌘,</kbd> on macOS).
-They are stored in the Keychain.
-
-* **Google** – an API key for the
-  [Custom Search JSON API](https://developers.google.com/custom-search/v1/overview) and
-  the ID (`cx`) of a Programmable Search Engine with *Image search* enabled. The API
-  returns at most 10 results per request and fewer than 100 per query; Glimpse pages through them.
-* **Bing** – a Bing Search v7 subscription key (sent in the `Ocp-Apim-Subscription-Key`
-  header). Microsoft retired the public Bing Search APIs in August 2025, so this provider
-  only works with existing keys or a compatible endpoint
-  (`BingImageSearchProvider(subscriptionKey:endpoint:)`).
-
-New backends can be added by conforming to `ImageSearchProvider`.
-
-Only HTTPS image URLs are used, so the app needs no App Transport Security exceptions.
-
-## Using the slideshow
-
-* Tap a thumbnail to start the slideshow at that image, or use the play toolbar button.
-* Tap to show or hide controls; swipe or use ← / → to move; space plays or pauses; esc closes.
-* Images that fail to load are skipped automatically.
-* The time per image, number of results and safe search are configurable in Settings.
-
-## Running the tests
-
-```sh
-swift test
-```
+New backends can be added by conforming to `ImageSearchProvider`. Only HTTPS image URLs are
+used, so the app needs no App Transport Security exceptions.

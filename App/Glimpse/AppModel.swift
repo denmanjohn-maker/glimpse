@@ -20,23 +20,43 @@ final class AppModel {
     // MARK: Settings (persisted)
 
     var providerKind: SearchProviderKind {
-        didSet { defaults.set(providerKind.rawValue, forKey: Keys.provider) }
+        didSet {
+            defaults.set(providerKind.rawValue, forKey: Keys.provider)
+            // Show the same search on the newly picked engine. Done here, not
+            // in a view: every window shares this model, and each view
+            // reacting would run (and bill) the search once per window.
+            if providerKind != oldValue, hasSearched { search() }
+        }
     }
     var resultCount: Int {
         didSet { defaults.set(resultCount, forKey: Keys.resultCount) }
     }
-    var safeSearch: Bool {
-        didSet { defaults.set(safeSearch, forKey: Keys.safeSearch) }
+    /// Passed straight to the search engine. Off by default: nothing is filtered.
+    var safeSearch: SafeSearch {
+        didSet { defaults.set(safeSearch.rawValue, forKey: Keys.safeSearch) }
     }
     var slideInterval: TimeInterval {
         didSet { defaults.set(slideInterval, forKey: Keys.slideInterval) }
     }
+    var shuffleSlides: Bool {
+        didSet { defaults.set(shuffleSlides, forKey: Keys.shuffleSlides) }
+    }
+    var loopSlides: Bool {
+        didSet { defaults.set(loopSlides, forKey: Keys.loopSlides) }
+    }
     /// API keys are stored in the Keychain, never in UserDefaults.
     var credentials: SearchCredentials {
         didSet {
-            keychain.set(credentials.googleAPIKey, for: Keys.googleAPIKey)
-            keychain.set(credentials.googleSearchEngineID, for: Keys.googleSearchEngineID)
-            keychain.set(credentials.bingSubscriptionKey, for: Keys.bingSubscriptionKey)
+            // The fields are bound to text fields: only write the one being typed in.
+            if credentials.serpApiKey != oldValue.serpApiKey {
+                keychain.set(credentials.serpApiKey, for: Keys.serpApiKey)
+            }
+            if credentials.googleAPIKey != oldValue.googleAPIKey {
+                keychain.set(credentials.googleAPIKey, for: Keys.googleAPIKey)
+            }
+            if credentials.googleSearchEngineID != oldValue.googleSearchEngineID {
+                keychain.set(credentials.googleSearchEngineID, for: Keys.googleSearchEngineID)
+            }
         }
     }
 
@@ -49,14 +69,19 @@ final class AppModel {
         self.keychain = keychain
         providerKind = defaults.string(forKey: Keys.provider).flatMap(SearchProviderKind.init(rawValue:)) ?? .google
         resultCount = defaults.object(forKey: Keys.resultCount) as? Int ?? 30
-        safeSearch = defaults.object(forKey: Keys.safeSearch) as? Bool ?? true
+        safeSearch = defaults.string(forKey: Keys.safeSearch).flatMap(SafeSearch.init(rawValue:)) ?? .off
         slideInterval = defaults.object(forKey: Keys.slideInterval) as? TimeInterval ?? 5
+        shuffleSlides = defaults.object(forKey: Keys.shuffleSlides) as? Bool ?? false
+        loopSlides = defaults.object(forKey: Keys.loopSlides) as? Bool ?? true
         credentials = SearchCredentials(
+            serpApiKey: keychain.string(for: Keys.serpApiKey) ?? "",
             googleAPIKey: keychain.string(for: Keys.googleAPIKey) ?? "",
-            googleSearchEngineID: keychain.string(for: Keys.googleSearchEngineID) ?? "",
-            bingSubscriptionKey: keychain.string(for: Keys.bingSubscriptionKey) ?? ""
+            googleSearchEngineID: keychain.string(for: Keys.googleSearchEngineID) ?? ""
         )
     }
+
+    /// True once a search has been run, so there is something to refresh.
+    var hasSearched: Bool { phase != .idle }
 
     /// Runs a search with the selected provider, cancelling any search in flight.
     func search() {
@@ -89,10 +114,13 @@ final class AppModel {
     private enum Keys {
         static let provider = "searchProvider"
         static let resultCount = "resultCount"
-        static let safeSearch = "safeSearch"
+        /// Not "safeSearch": that key held a Bool in 0.1.0 development builds.
+        static let safeSearch = "safeSearchLevel"
         static let slideInterval = "slideInterval"
+        static let shuffleSlides = "shuffleSlides"
+        static let loopSlides = "loopSlides"
+        static let serpApiKey = "serpApiKey"
         static let googleAPIKey = "googleAPIKey"
         static let googleSearchEngineID = "googleSearchEngineID"
-        static let bingSubscriptionKey = "bingSubscriptionKey"
     }
 }

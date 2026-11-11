@@ -18,6 +18,39 @@ struct SearchView: View {
     private let columns = [GridItem(.adaptive(minimum: 160), spacing: 8)]
 
     var body: some View {
+        #if os(macOS)
+        // The slideshow covers the whole window; the search UI stays alive
+        // underneath so the results and scroll position survive.
+        ZStack {
+            searchStack
+            if let request = slideshow {
+                slideshowView(for: request)
+                    .id(request.id)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: slideshow)
+        .frame(minWidth: 640, minHeight: 480)
+        #else
+        searchStack
+            .fullScreenCover(item: $slideshow) { request in
+                slideshowView(for: request)
+            }
+            .sheet(isPresented: $showingSettings) {
+                NavigationStack {
+                    SettingsView(model: model)
+                        .navigationTitle("Settings")
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showingSettings = false }
+                            }
+                        }
+                }
+            }
+        #endif
+    }
+
+    private var searchStack: some View {
         NavigationStack {
             content
                 .navigationTitle("Glimpse")
@@ -25,27 +58,9 @@ struct SearchView: View {
                 .onSubmit(of: .search) { model.search() }
                 .toolbar { toolbar }
                 #if os(macOS)
-                .navigationDestination(item: $slideshow) { request in
-                    slideshowView(for: request)
-                }
+                .toolbar(slideshow == nil ? .automatic : .hidden, for: .windowToolbar)
                 #endif
         }
-        #if os(iOS)
-        .fullScreenCover(item: $slideshow) { request in
-            slideshowView(for: request)
-        }
-        .sheet(isPresented: $showingSettings) {
-            NavigationStack {
-                SettingsView(model: model)
-                    .navigationTitle("Settings")
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showingSettings = false }
-                        }
-                    }
-            }
-        }
-        #endif
     }
 
     @ViewBuilder
@@ -55,7 +70,7 @@ struct SearchView: View {
             ContentUnavailableView(
                 "Search for Images",
                 systemImage: "photo.on.rectangle.angled",
-                description: Text("Enter a search term to build a slideshow from \(model.providerKind.displayName) Images.")
+                description: Text("Enter a search term to build a slideshow from \(model.providerKind.displayName) image results.")
             )
         case .searching:
             ProgressView("Searching \(model.providerKind.displayName)…")
@@ -95,7 +110,7 @@ struct SearchView: View {
             } label: {
                 Label("Play Slideshow", systemImage: "play.rectangle")
             }
-            .disabled(model.results.isEmpty)
+            .disabled(model.results.isEmpty || model.phase != .loaded)
         }
         ToolbarItem {
             Picker("Search Provider", selection: $model.providerKind) {
@@ -117,7 +132,15 @@ struct SearchView: View {
     }
 
     private func slideshowView(for request: SlideshowRequest) -> some View {
-        SlideshowView(images: model.results, startIndex: request.startIndex, interval: model.slideInterval)
+        SlideshowView(
+            images: model.results,
+            startIndex: request.startIndex,
+            interval: model.slideInterval,
+            loops: model.loopSlides,
+            shuffled: model.shuffleSlides
+        ) {
+            slideshow = nil
+        }
     }
 }
 

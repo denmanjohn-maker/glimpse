@@ -29,6 +29,14 @@ public struct Slideshow: Equatable, Sendable {
 
     public var isEmpty: Bool { images.isEmpty }
 
+    /// The image `advance()` would move to, if that is a different one. Lets
+    /// the UI load it ahead of time.
+    public var upcoming: ImageResult? {
+        guard images.count > 1 else { return nil }
+        if currentIndex < images.count - 1 { return images[currentIndex + 1] }
+        return loops ? images[0] : nil
+    }
+
     /// Human friendly position, e.g. "3 / 20".
     public var positionDescription: String {
         images.isEmpty ? "0 / 0" : "\(currentIndex + 1) / \(images.count)"
@@ -61,6 +69,21 @@ public struct Slideshow: Equatable, Sendable {
     public mutating func jump(to index: Int) {
         guard images.indices.contains(index) else { return }
         currentIndex = index
+    }
+
+    /// Puts the images in random order. The current image stays on screen and
+    /// becomes the first one.
+    public mutating func shuffle() {
+        var generator = SystemRandomNumberGenerator()
+        shuffle(using: &generator)
+    }
+
+    public mutating func shuffle<G: RandomNumberGenerator>(using generator: inout G) {
+        guard images.count > 1 else { return }
+        let shown = images.remove(at: currentIndex)
+        images.shuffle(using: &generator)
+        images.insert(shown, at: 0)
+        currentIndex = 0
     }
 
     public mutating func togglePlayback() {
