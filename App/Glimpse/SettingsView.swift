@@ -12,7 +12,7 @@ struct SettingsView: View {
                         Text(kind.displayName).tag(kind)
                     }
                 }
-                Stepper("Results: \(model.resultCount)", value: $model.resultCount, in: 10...100, step: 10)
+                Stepper("Results: \(model.resultCount)", value: $model.resultCount, in: 50...1000, step: 50)
                 Picker("SafeSearch", selection: $model.safeSearch) {
                     ForEach(SafeSearch.allCases) { level in
                         Text(level.displayName).tag(level)
@@ -50,7 +50,7 @@ struct SettingsView: View {
             } header: {
                 Text("SerpApi (Google and Bing)")
             } footer: {
-                Text("One SerpApi key searches both Google Images and Bing Images. Each search uses one credit per 100 results.")
+                Text("One SerpApi key searches both Google Images and Bing Images. Each search uses about one credit per 100 Google results or per 150 Bing results, so large result counts use several credits. Google CSE (legacy) returns at most 100.")
             }
 
             Section {

@@ -106,6 +106,18 @@ final class SerpApiImageSearchProviderTests: XCTestCase {
         XCTAssertEqual(client.requests.map { $0.queryValue("ijn") }, ["0", "1"])
     }
 
+    func testGoogleCanReturnAThousandResults() async throws {
+        let pages = (0..<10).map { index in
+            StubHTTPClient.Response(body: page((index * 100 + 1)...(index * 100 + 100)) { self.googleItem($0) })
+        }
+        let client = StubHTTPClient(pages)
+
+        let results = try await provider(.googleImages, client).search(query: "cats", count: 1000)
+
+        XCTAssertEqual(results.count, 1000)
+        XCTAssertEqual(client.requests.count, 10)
+    }
+
     func testBingPagesByOffset() async throws {
         let client = StubHTTPClient([
             .init(body: page(1...35) { self.bingItem($0) }),
@@ -133,7 +145,7 @@ final class SerpApiImageSearchProviderTests: XCTestCase {
     }
 
     func testCapsRequestsPerSearch() async throws {
-        let pages = (0..<10).map { index in
+        let pages = (0..<(SerpApiImageSearchProvider.maxRequests + 5)).map { index in
             StubHTTPClient.Response(body: page((index * 2 + 1)...(index * 2 + 2)) { self.bingItem($0) })
         }
         let client = StubHTTPClient(pages)

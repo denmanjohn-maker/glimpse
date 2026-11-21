@@ -24,7 +24,8 @@ public struct SerpApiImageSearchProvider: ImageSearchProvider {
     static let bingPageSize = 150
     /// Upper bound on requests per search, so an engine that keeps returning
     /// short pages cannot burn through the account's credits.
-    static let maxRequests = 5
+    /// Twelve covers 1,000 results on either engine (about 10 Google pages or 7 Bing pages).
+    static let maxRequests = 12
 
     public var name: String { engine.displayName }
     public let apiKey: String

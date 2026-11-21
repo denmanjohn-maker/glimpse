@@ -108,7 +108,7 @@ final class AppModel {
         self.defaults = defaults
         self.keychain = keychain
         providerKind = defaults.string(forKey: Keys.provider).flatMap(SearchProviderKind.init(rawValue:)) ?? .google
-        resultCount = defaults.object(forKey: Keys.resultCount) as? Int ?? 30
+        resultCount = min(max(defaults.object(forKey: Keys.resultCount) as? Int ?? 100, 10), 1000)
         safeSearch = defaults.string(forKey: Keys.safeSearch).flatMap(SafeSearch.init(rawValue:)) ?? .off
         slideInterval = defaults.object(forKey: Keys.slideInterval) as? TimeInterval ?? 5
         shuffleSlides = defaults.object(forKey: Keys.shuffleSlides) as? Bool ?? false

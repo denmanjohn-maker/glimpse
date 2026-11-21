@@ -25,8 +25,10 @@ Images and Bing Images result pages as JSON. One key covers both engines.
    [serpapi.com/manage-api-key](https://serpapi.com/manage-api-key).
 2. Paste it in Settings (gear button on iPad, <kbd>⌘,</kbd> on macOS). It is stored in the Keychain.
 
-A search costs one SerpApi credit per page of results: one for up to 100 Google images,
-and usually one or two for Bing. Switching the engine re-runs the search.
+A search costs one SerpApi credit per page of results: one per ~100 Google images and
+one per ~150 Bing images. The result count defaults to 100 and can be raised to 1,000 in
+Settings (about 10 credits for Google, 7 for Bing). The legacy Google CSE provider is
+capped at 100 results by Google. Switching the engine re-runs the search.
 
 Why not the search engines' own APIs? Microsoft retired the Bing Search APIs in August 2025,
 and Google has closed the Custom Search JSON API to new customers and switches it off on
