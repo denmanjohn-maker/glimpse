@@ -144,10 +144,11 @@ final class AppModel {
         history = defaults.data(forKey: Keys.searchHistory)
             .flatMap { try? JSONDecoder().decode(SearchHistory.self, from: $0) }
             ?? SearchHistory()
-        isIncognito = defaults.bool(forKey: Keys.incognito)
+        let incognito = defaults.bool(forKey: Keys.incognito)
+        isIncognito = incognito
         // Anything cached during an Incognito session that was not ended by
         // turning Incognito off (for example the app was quit) goes now.
-        if isIncognito { Self.purgeNetworkCache() }
+        if incognito { Self.purgeNetworkCache() }
         credentials = SearchCredentials(
             serpApiKey: keychain.string(for: Keys.serpApiKey) ?? "",
             googleAPIKey: keychain.string(for: Keys.googleAPIKey) ?? "",
