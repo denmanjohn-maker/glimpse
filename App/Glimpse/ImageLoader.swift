@@ -49,6 +49,10 @@ actor ImageLoader {
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15",
             "Accept": "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5",
         ]
+        // Decoded images are cached in memory below; nothing goes to disk,
+        // which also keeps Incognito searches off it.
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: configuration)
         cache.countLimit = 24
         cache.totalCostLimit = Self.cacheByteLimit
@@ -74,6 +78,18 @@ actor ImageLoader {
         guard let decoded else { return nil }
         cache.setObject(decoded.image, forKey: url as NSURL, cost: decoded.cost)
         return decoded.image
+    }
+
+    /// The original, undecoded bytes at `url` and the server's MIME type, for
+    /// saving or copying the full image. Not cached.
+    func originalData(for url: URL) async -> (data: Data, mimeType: String?)? {
+        guard let (data, response) = try? await session.data(from: url),
+              let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              !data.isEmpty else {
+            return nil
+        }
+        return (data, http.mimeType)
     }
 
     /// Decodes `data` scaled down to at most `maxPixelSize` on its longest

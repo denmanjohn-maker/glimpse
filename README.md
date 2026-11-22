@@ -49,6 +49,27 @@ With **Off**, nothing is filtered and results can include adult images. Glimpse 
 filtering of its own. An engine can still apply filtering it enforces for your country or
 network regardless of this setting.
 
+## Search history and Incognito
+
+* The chevron at the right of the search box lists past searches, newest first, with the
+  engine each one ran on. Picking one runs it again on that engine.
+* Pinned searches stay at the top and are never dropped. Pin, unpin or remove entries from
+  the same menu; **Clear History…** keeps pinned searches unless you choose to clear all.
+* Only searches that found images are remembered. Settings → **History** sets how many
+  (default 50, up to 200). On the Mac the **History** menu lists them too, and
+  <kbd>⌘F</kbd> jumps to the search box.
+* **Incognito** (chevron menu, Settings, or <kbd>⇧⌘N</kbd> on the Mac) stops recording and
+  hides the history. It stays on, also after a relaunch, until you turn it off. Glimpse's
+  slideshow images are only ever cached in memory; thumbnails and search responses cached by
+  the system are deleted when Incognito is turned off (or at launch if it was left on). The
+  search engine and SerpApi still receive the search.
+
+## Saving and sharing images
+
+Right-click (or long-press on iPad) a thumbnail, or use the **…** button in the slideshow:
+**Save Image…** downloads the full-size original, **Copy Image**, **Copy Image Address**,
+**Share…**, and **Open Source Page**.
+
 ## Using the slideshow
 
 * Click a thumbnail to start the slideshow at that image, or use the play toolbar button.
@@ -106,6 +127,7 @@ Sources/GlimpseCore/           Search providers, models and slideshow state (no 
   GoogleImageSearchProvider.swift   Google Custom Search JSON API (legacy)
   HTTPClient.swift               small HTTP abstraction (URLSession in the app, stubs in tests)
   Slideshow.swift                slideshow state: next/previous/play/pause/loop/shuffle
+  SearchHistory.swift            recent/pinned searches: dedupe, limit, pin, clear
 Tests/GlimpseCoreTests/        Unit tests
 App/project.yml                XcodeGen spec for the multiplatform (macOS + iPad) app
 App/Glimpse/                   SwiftUI app: search grid, slideshow, settings

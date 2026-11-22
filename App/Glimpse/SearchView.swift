@@ -11,6 +11,8 @@ struct SlideshowRequest: Identifiable, Hashable {
 struct SearchView: View {
     @Bindable var model: AppModel
     @State private var slideshow: SlideshowRequest?
+    @State private var saveRequest: ImageResult?
+    @FocusState private var searchFocused: Bool
     #if os(iOS)
     @State private var showingSettings = false
     #endif
@@ -54,9 +56,13 @@ struct SearchView: View {
         NavigationStack {
             content
                 .navigationTitle("Glimpse")
-                .searchable(text: $model.query, prompt: "Search for images")
-                .onSubmit(of: .search) { model.search() }
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
                 .toolbar { toolbar }
+                .saveImage($saveRequest)
+                .onAppear { if model.results.isEmpty { searchFocused = true } }
+                .onChange(of: model.focusSearchRequests) { searchFocused = true }
                 #if os(macOS)
                 .toolbar(slideshow == nil ? .automatic : .hidden, for: .windowToolbar)
                 #endif
@@ -96,6 +102,15 @@ struct SearchView: View {
                         ThumbnailView(image: image)
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        Button {
+                            slideshow = SlideshowRequest(startIndex: index)
+                        } label: {
+                            Label("Play from Here", systemImage: "play.rectangle")
+                        }
+                        Divider()
+                        ImageActionsMenu(image: image) { saveRequest = $0 }
+                    }
                 }
             }
             .padding()
@@ -104,6 +119,9 @@ struct SearchView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            SearchField(model: model, isFocused: $searchFocused)
+        }
         ToolbarItem(placement: .primaryAction) {
             Button {
                 slideshow = SlideshowRequest(startIndex: 0)

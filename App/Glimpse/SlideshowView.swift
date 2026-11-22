@@ -27,6 +27,7 @@ struct SlideshowView: View {
     #endif
     @FocusState private var isFocused: Bool
     @Environment(\.openURL) private var openURL
+    @State private var saveRequest: ImageResult?
 
     private let onClose: () -> Void
 
@@ -94,6 +95,7 @@ struct SlideshowView: View {
             }
         }
         .animation(model.activeTransition.animation, value: slideshow.current)
+        .saveImage($saveRequest)
         .contentShape(Rectangle())
         .onTapGesture {
             withAnimation { showControls.toggle() }
@@ -290,6 +292,18 @@ struct SlideshowView: View {
                     Label("Open Source Page", systemImage: "safari")
                 }
                 .disabled(slideshow.current?.sourcePageURL == nil)
+
+                if let current = slideshow.current {
+                    Menu {
+                        ImageActionsMenu(image: current, onSave: { image in
+                            slideshow.isPlaying = false
+                            saveRequest = image
+                        }, showsSourcePage: false)
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
+                    }
+                    .fixedSize()
+                }
             }
         }
         .labelStyle(.iconOnly)
