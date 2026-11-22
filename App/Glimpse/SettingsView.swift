@@ -44,7 +44,7 @@ struct SettingsView: View {
             } header: {
                 Text("History")
             } footer: {
-                Text("Past searches are listed under the chevron in the search box, with the engine each one used. Pinned searches stay at the top and are never dropped. In Incognito, searches are not recorded, the history is hidden, and cached images and search responses are deleted when you turn it off. The search engine and SerpApi still receive the search.")
+                Text("Past searches are listed under the chevron in the search box, with the engine each one used. Pinned searches stay at the top and are never dropped. In Incognito, searches are not recorded and the history is hidden. Images and search responses are only cached in memory, never on disk. The search engine and SerpApi still receive the search.")
             }
 
             Section {

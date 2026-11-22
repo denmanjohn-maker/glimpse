@@ -1,5 +1,6 @@
 import SwiftUI
 import ImageIO
+import UniformTypeIdentifiers
 
 #if os(macOS)
 import AppKit
@@ -80,16 +81,22 @@ actor ImageLoader {
         return decoded.image
     }
 
-    /// The original, undecoded bytes at `url` and the server's MIME type, for
-    /// saving or copying the full image. Not cached.
-    func originalData(for url: URL) async -> (data: Data, mimeType: String?)? {
+    /// The original, undecoded bytes at `url`, for saving or copying the full
+    /// image, with the image type read from the bytes and the server's MIME
+    /// type. Nil unless the bytes are an image ImageIO can read, so an HTML
+    /// error or hotlink page is never saved as one. Not cached.
+    func originalData(for url: URL) async -> (data: Data, type: UTType, mimeType: String?)? {
         guard let (data, response) = try? await session.data(from: url),
               let http = response as? HTTPURLResponse,
               (200..<300).contains(http.statusCode),
-              !data.isEmpty else {
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceGetCount(source) > 0,
+              let identifier = CGImageSourceGetType(source) as String?,
+              let type = UTType(identifier),
+              type.conforms(to: .image) else {
             return nil
         }
-        return (data, http.mimeType)
+        return (data, type, http.mimeType)
     }
 
     /// Decodes `data` scaled down to at most `maxPixelSize` on its longest

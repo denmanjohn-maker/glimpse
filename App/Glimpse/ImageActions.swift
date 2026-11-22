@@ -88,11 +88,17 @@ struct ImageFile: FileDocument {
     let contentType: UTType
     let filename: String
 
-    init(data: Data, mimeType: String?, source: ImageResult) {
+    /// `detectedType` comes from the bytes; the server's MIME type and the
+    /// URL's extension are only used, in that order, when it is missing, and
+    /// only when they name an image type.
+    init(data: Data, detectedType: UTType?, mimeType: String?, source: ImageResult) {
         self.data = data
-        let type = mimeType.flatMap { UTType(mimeType: $0) }
-            ?? UTType(filenameExtension: source.imageURL.pathExtension)
-        contentType = type?.conforms(to: .image) == true ? type! : .jpeg
+        let candidates: [UTType?] = [
+            detectedType,
+            mimeType.flatMap { UTType(mimeType: $0) },
+            UTType(filenameExtension: source.imageURL.pathExtension),
+        ]
+        contentType = candidates.lazy.compactMap { $0 }.first { $0.conforms(to: .image) } ?? .jpeg
         filename = Self.filename(for: source)
     }
 
@@ -128,14 +134,22 @@ private struct SaveImageModifier: ViewModifier {
     @Binding var request: ImageResult?
     @State private var file: ImageFile?
     @State private var failed = false
+    @State private var saveError: String?
 
     func body(content: Content) -> some View {
         content
             .task(id: request) {
                 guard let image = request else { return }
-                if let original = await ImageLoader.shared.originalData(for: image.imageURL) {
-                    guard request == image else { return }
-                    file = ImageFile(data: original.data, mimeType: original.mimeType, source: image)
+                let original = await ImageLoader.shared.originalData(for: image.imageURL)
+                // A newer request cancelled this one: leave its state alone.
+                guard !Task.isCancelled, request == image else { return }
+                if let original {
+                    file = ImageFile(
+                        data: original.data,
+                        detectedType: original.type,
+                        mimeType: original.mimeType,
+                        source: image
+                    )
                 } else {
                     request = nil
                     failed = true
@@ -154,14 +168,28 @@ private struct SaveImageModifier: ViewModifier {
                 document: file,
                 contentType: file?.contentType ?? .jpeg,
                 defaultFilename: file?.filename
-            ) { _ in
+            ) { result in
                 file = nil
                 request = nil
+                if case .failure(let error) = result {
+                    saveError = error.localizedDescription
+                }
             }
             .alert("Couldn’t Download the Image", isPresented: $failed) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("The site hosting it did not send the image. Try Open Source Page instead.")
+            }
+            .alert(
+                "Couldn’t Save the Image",
+                isPresented: Binding(
+                    get: { saveError != nil },
+                    set: { if !$0 { saveError = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(saveError ?? "")
             }
     }
 }

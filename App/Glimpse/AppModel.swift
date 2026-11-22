@@ -39,9 +39,10 @@ final class AppModel {
         get { history.limit }
         set { history.limit = newValue }
     }
-    /// While on, searches are not added to the history, the history is not
-    /// shown, and cached network responses are purged when it is turned off.
-    /// Stays on across launches until turned off.
+    /// While on, searches are not added to the history and the history is not
+    /// shown. Stays on across launches until turned off. Responses are only
+    /// ever cached in memory (see `GlimpseApp.init`); that cache is emptied
+    /// when Incognito is turned off.
     var isIncognito: Bool {
         didSet {
             defaults.set(isIncognito, forKey: Keys.incognito)
@@ -144,11 +145,7 @@ final class AppModel {
         history = defaults.data(forKey: Keys.searchHistory)
             .flatMap { try? JSONDecoder().decode(SearchHistory.self, from: $0) }
             ?? SearchHistory()
-        let incognito = defaults.bool(forKey: Keys.incognito)
-        isIncognito = incognito
-        // Anything cached during an Incognito session that was not ended by
-        // turning Incognito off (for example the app was quit) goes now.
-        if incognito { Self.purgeNetworkCache() }
+        isIncognito = defaults.bool(forKey: Keys.incognito)
         credentials = SearchCredentials(
             serpApiKey: keychain.string(for: Keys.serpApiKey) ?? "",
             googleAPIKey: keychain.string(for: Keys.googleAPIKey) ?? "",
@@ -172,6 +169,7 @@ final class AppModel {
         let provider = providerKind.makeProvider(credentials: credentials, safeSearch: safeSearch)
         let count = resultCount
         let kind = providerKind
+        let startedPrivate = isIncognito
         phase = .searching
 
         searchTask = Task {
@@ -181,7 +179,9 @@ final class AppModel {
                 results = images
                 phase = images.isEmpty ? .failed("No images found for “\(query)”.") : .loaded
                 // Only searches that found something are worth offering again.
-                if !images.isEmpty, !isIncognito {
+                // Neither a search started in Incognito nor one that finishes
+                // after Incognito was turned on is recorded.
+                if !images.isEmpty, !startedPrivate, !isIncognito {
                     history.record(query: query, provider: kind)
                 }
             } catch {
@@ -219,8 +219,8 @@ final class AppModel {
         }
     }
 
-    /// Thumbnails (`AsyncImage`) and search requests go through the shared
-    /// URL cache, which keeps responses on disk.
+    /// Thumbnails (`AsyncImage`) and search requests go through the shared,
+    /// memory-only URL cache.
     private static func purgeNetworkCache() {
         URLCache.shared.removeAllCachedResponses()
     }

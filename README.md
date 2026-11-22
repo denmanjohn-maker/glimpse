@@ -59,15 +59,15 @@ network regardless of this setting.
   (default 50, up to 200). On the Mac the **History** menu lists them too, and
   <kbd>⌘F</kbd> jumps to the search box.
 * **Incognito** (chevron menu, Settings, or <kbd>⇧⌘N</kbd> on the Mac) stops recording and
-  hides the history. It stays on, also after a relaunch, until you turn it off. Glimpse's
-  slideshow images are only ever cached in memory; thumbnails and search responses cached by
-  the system are deleted when Incognito is turned off (or at launch if it was left on). The
-  search engine and SerpApi still receive the search.
+  hides the history. It stays on, also after a relaunch, until you turn it off. Images,
+  thumbnails and search responses are only ever cached in memory, never on disk, so nothing
+  from an Incognito session is left behind. The search engine and SerpApi still receive the
+  search.
 
 ## Saving and sharing images
 
 Right-click (or long-press on iPad) a thumbnail, or use the **…** button in the slideshow:
-**Save Image…** downloads the full-size original, **Copy Image**, **Copy Image Address**,
+**Save Image…** downloads the full-size original (in its own format), **Copy Image**, **Copy Image Address**,
 **Share…**, and **Open Source Page**.
 
 ## Using the slideshow

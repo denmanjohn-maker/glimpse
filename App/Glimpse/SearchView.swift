@@ -62,7 +62,12 @@ struct SearchView: View {
                 .toolbar { toolbar }
                 .saveImage($saveRequest)
                 .onAppear { if model.results.isEmpty { searchFocused = true } }
-                .onChange(of: model.focusSearchRequests) { searchFocused = true }
+                .onChange(of: model.focusSearchRequests) {
+                    // A slideshow covers the search box (and on the Mac hides
+                    // the toolbar holding it): close it first.
+                    slideshow = nil
+                    Task { @MainActor in searchFocused = true }
+                }
                 #if os(macOS)
                 .toolbar(slideshow == nil ? .automatic : .hidden, for: .windowToolbar)
                 #endif
