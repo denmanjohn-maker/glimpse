@@ -25,7 +25,28 @@ final class AppModel {
             // Show the same search on the newly picked engine. Done here, not
             // in a view: every window shares this model, and each view
             // reacting would run (and bill) the search once per window.
-            if providerKind != oldValue, hasSearched { search() }
+            if providerKind != oldValue, hasSearched, !isRestoringHistoryEntry { search() }
+        }
+    }
+
+    // MARK: History and Incognito (persisted)
+
+    /// Past searches, newest first. Not recorded while `isIncognito` is on.
+    private(set) var history: SearchHistory {
+        didSet { saveHistory() }
+    }
+    var historyLimit: Int {
+        get { history.limit }
+        set { history.limit = newValue }
+    }
+    /// While on, searches are not added to the history and the history is not
+    /// shown. Stays on across launches until turned off. Responses are only
+    /// ever cached in memory (see `GlimpseApp.init`); that cache is emptied
+    /// when Incognito is turned off.
+    var isIncognito: Bool {
+        didSet {
+            defaults.set(isIncognito, forKey: Keys.incognito)
+            if oldValue, !isIncognito { Self.purgeNetworkCache() }
         }
     }
     var resultCount: Int {
@@ -69,6 +90,8 @@ final class AppModel {
     /// The slideshow that currently feeds the second display. Windows share
     /// this model, so only the owner may update or clear the output.
     var externalOwner: UUID?
+    /// Bumped by the Find Images command to focus the search field.
+    var focusSearchRequests = 0
     /// Bumped when displays are connected or removed, so menus listing them refresh.
     var displayChanges = 0
 
@@ -100,6 +123,9 @@ final class AppModel {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let keychain: KeychainStore
     @ObservationIgnored private var searchTask: Task<Void, Never>?
+    /// Set while a history entry switches the provider, so the provider's
+    /// didSet does not run the search a second time.
+    @ObservationIgnored private var isRestoringHistoryEntry = false
 
     /// The one model every window, and the second display, shares.
     static let shared = AppModel()
@@ -116,6 +142,10 @@ final class AppModel {
         let transition = defaults.string(forKey: Keys.transition).flatMap(SlideTransition.init(rawValue:)) ?? .fade
         self.transition = transition
         activeTransition = transition.resolved()
+        history = defaults.data(forKey: Keys.searchHistory)
+            .flatMap { try? JSONDecoder().decode(SearchHistory.self, from: $0) }
+            ?? SearchHistory()
+        isIncognito = defaults.bool(forKey: Keys.incognito)
         credentials = SearchCredentials(
             serpApiKey: keychain.string(for: Keys.serpApiKey) ?? "",
             googleAPIKey: keychain.string(for: Keys.googleAPIKey) ?? "",
@@ -138,6 +168,8 @@ final class AppModel {
 
         let provider = providerKind.makeProvider(credentials: credentials, safeSearch: safeSearch)
         let count = resultCount
+        let kind = providerKind
+        let startedPrivate = isIncognito
         phase = .searching
 
         searchTask = Task {
@@ -146,12 +178,51 @@ final class AppModel {
                 guard !Task.isCancelled else { return }
                 results = images
                 phase = images.isEmpty ? .failed("No images found for “\(query)”.") : .loaded
+                // Only searches that found something are worth offering again.
+                // Neither a search started in Incognito nor one that finishes
+                // after Incognito was turned on is recorded.
+                if !images.isEmpty, !startedPrivate, !isIncognito {
+                    history.record(query: query, provider: kind)
+                }
             } catch {
                 guard !Task.isCancelled else { return }
                 results = []
                 phase = .failed(error.localizedDescription)
             }
         }
+    }
+
+    /// Runs a remembered search on the engine it last used.
+    func runHistoryEntry(_ entry: SearchHistoryEntry) {
+        query = entry.query
+        isRestoringHistoryEntry = true
+        providerKind = entry.provider
+        isRestoringHistoryEntry = false
+        search()
+    }
+
+    func togglePin(_ entry: SearchHistoryEntry) {
+        history.togglePin(entry.id)
+    }
+
+    func removeFromHistory(_ entry: SearchHistoryEntry) {
+        history.remove(entry.id)
+    }
+
+    func clearHistory(keepPinned: Bool) {
+        history.clear(keepPinned: keepPinned)
+    }
+
+    private func saveHistory() {
+        if let data = try? JSONEncoder().encode(history) {
+            defaults.set(data, forKey: Keys.searchHistory)
+        }
+    }
+
+    /// Thumbnails (`AsyncImage`) and search requests go through the shared,
+    /// memory-only URL cache.
+    private static func purgeNetworkCache() {
+        URLCache.shared.removeAllCachedResponses()
     }
 
     private enum Keys {
@@ -163,6 +234,8 @@ final class AppModel {
         static let shuffleSlides = "shuffleSlides"
         static let loopSlides = "loopSlides"
         static let transition = "slideTransition"
+        static let searchHistory = "searchHistory"
+        static let incognito = "incognito"
         static let serpApiKey = "serpApiKey"
         static let googleAPIKey = "googleAPIKey"
         static let googleSearchEngineID = "googleSearchEngineID"

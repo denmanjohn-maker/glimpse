@@ -1,12 +1,37 @@
 import SwiftUI
+import GlimpseCore
 
-/// The "Slideshow" menu in the menu bar: transition, timing and second
+/// The "History" and "Slideshow" menus in the menu bar. History lists recent
+/// searches and toggles Incognito; Slideshow has transition, timing and second
 /// display, usable before and during a slideshow. Every item edits the shared
 /// `AppModel`, so a running slideshow follows along.
 struct SlideshowCommands: Commands {
     @Bindable var model: AppModel
 
     var body: some Commands {
+        CommandMenu("History") {
+            Button("Find Images") { model.focusSearchRequests += 1 }
+                .keyboardShortcut("f", modifiers: .command)
+            Toggle("Incognito", isOn: $model.isIncognito)
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            Divider()
+            if model.isIncognito {
+                Text("History is hidden in Incognito")
+            } else if model.history.isEmpty {
+                Text("No recent searches")
+            } else {
+                ForEach((model.history.pinned + model.history.recent).prefix(15)) { entry in
+                    Button {
+                        model.runHistoryEntry(entry)
+                    } label: {
+                        Label(entry.query, systemImage: entry.isPinned ? "pin.fill" : "clock")
+                    }
+                }
+                Divider()
+                Button("Clear Recent Searches") { model.clearHistory(keepPinned: true) }
+            }
+        }
+
         CommandMenu("Slideshow") {
             Picker("Transition", selection: $model.transition) {
                 ForEach(SlideTransition.allCases) { transition in

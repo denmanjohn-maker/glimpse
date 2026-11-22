@@ -3,6 +3,7 @@ import GlimpseCore
 
 struct SettingsView: View {
     @Bindable var model: AppModel
+    @State private var confirmingClear = false
 
     var body: some View {
         Form {
@@ -22,6 +23,28 @@ struct SettingsView: View {
                 Text("Search")
             } footer: {
                 Text("SafeSearch Off asks the search engine not to filter anything, so results can include adult images. Google only offers Off and Strict.")
+            }
+
+            Section {
+                Toggle("Incognito", isOn: $model.isIncognito)
+                Stepper(
+                    "Remember up to \(model.historyLimit) searches",
+                    value: $model.historyLimit,
+                    in: SearchHistory.limitRange,
+                    step: 10
+                )
+                LabeledContent("Saved", value: "\(model.history.pinned.count) pinned, \(model.history.recent.count) recent")
+                Button("Clear History…", role: .destructive) { confirmingClear = true }
+                    .disabled(model.history.isEmpty)
+                    .confirmationDialog("Clear Search History?", isPresented: $confirmingClear) {
+                        ClearHistoryButtons(model: model)
+                    } message: {
+                        Text("Pinned searches are kept unless you clear everything.")
+                    }
+            } header: {
+                Text("History")
+            } footer: {
+                Text("Past searches are listed under the chevron in the search box, with the engine each one used. Pinned searches stay at the top and are never dropped. In Incognito, searches are not recorded and the history is hidden. Images and search responses are only cached in memory, never on disk. The search engine and SerpApi still receive the search.")
             }
 
             Section {

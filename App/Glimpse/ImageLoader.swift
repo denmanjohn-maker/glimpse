@@ -1,5 +1,6 @@
 import SwiftUI
 import ImageIO
+import UniformTypeIdentifiers
 
 #if os(macOS)
 import AppKit
@@ -49,6 +50,10 @@ actor ImageLoader {
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15",
             "Accept": "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5",
         ]
+        // Decoded images are cached in memory below; nothing goes to disk,
+        // which also keeps Incognito searches off it.
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: configuration)
         cache.countLimit = 24
         cache.totalCostLimit = Self.cacheByteLimit
@@ -74,6 +79,24 @@ actor ImageLoader {
         guard let decoded else { return nil }
         cache.setObject(decoded.image, forKey: url as NSURL, cost: decoded.cost)
         return decoded.image
+    }
+
+    /// The original, undecoded bytes at `url`, for saving or copying the full
+    /// image, with the image type read from the bytes and the server's MIME
+    /// type. Nil unless the bytes are an image ImageIO can read, so an HTML
+    /// error or hotlink page is never saved as one. Not cached.
+    func originalData(for url: URL) async -> (data: Data, type: UTType, mimeType: String?)? {
+        guard let (data, response) = try? await session.data(from: url),
+              let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceGetCount(source) > 0,
+              let identifier = CGImageSourceGetType(source) as String?,
+              let type = UTType(identifier),
+              type.conforms(to: .image) else {
+            return nil
+        }
+        return (data, type, http.mimeType)
     }
 
     /// Decodes `data` scaled down to at most `maxPixelSize` on its longest

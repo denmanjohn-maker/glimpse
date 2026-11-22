@@ -8,6 +8,14 @@ struct GlimpseApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
 
+    init() {
+        // Keep URL responses (thumbnails, search results) in memory only, so
+        // Incognito searches never reach the disk, and drop whatever older
+        // builds left in the on-disk cache. Done before any request is made.
+        URLCache.shared.removeAllCachedResponses()
+        URLCache.shared = URLCache(memoryCapacity: 64 * 1024 * 1024, diskCapacity: 0)
+    }
+
     var body: some Scene {
         WindowGroup {
             SearchView(model: model)
