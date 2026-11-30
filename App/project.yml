@@ -20,6 +20,11 @@ targets:
       - path: Glimpse
         excludes:
           - "*.entitlements"
+          - "PrivacyInfo.xcprivacy"
+      # Apple's privacy manifest: no tracking, search terms shared with SerpApi
+      # for app functionality, and the UserDefaults required-reason API.
+      - path: Glimpse/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: Glimpse
         product: GlimpseCore
@@ -27,6 +32,9 @@ targets:
     info:
       path: Glimpse-Info.plist
       properties:
+        # Only HTTPS (exempt encryption): skips the export compliance
+        # question on every App Store Connect upload.
+        ITSAppUsesNonExemptEncryption: false
         # iPadOS only creates a scene for an external (wired or AirPlay)
         # display when the role is declared here; otherwise it mirrors the
         # iPad's own screen. SwiftUI supplies the main window's scene itself.
@@ -41,8 +49,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.jdenman.glimpse
         PRODUCT_NAME: Glimpse
         # Must match the release tag (scripts/check-version.sh).
-        MARKETING_VERSION: "0.4.0"
-        CURRENT_PROJECT_VERSION: "4"
+        MARKETING_VERSION: "0.5.0"
+        CURRENT_PROJECT_VERSION: "5"
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Glimpse

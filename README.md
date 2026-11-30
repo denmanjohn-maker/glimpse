@@ -5,6 +5,10 @@ Search meets an image gallery slideshow.
 Glimpse is a SwiftUI app for **macOS and iPad**. You type a search term, it fetches
 **Google Images** or **Bing Images** results, and plays them as a full screen slideshow.
 
+Website: <https://denmanjohn-maker.github.io/glimpse/> ·
+[Privacy Policy](https://denmanjohn-maker.github.io/glimpse/privacy.html) ·
+[Support](https://denmanjohn-maker.github.io/glimpse/support.html)
+
 ## Install (Mac)
 
 1. Download `Glimpse-<version>.dmg` from the
@@ -41,12 +45,12 @@ Settings → **SafeSearch** is passed straight to the search engine:
 
 | Setting | Google Images | Bing Images |
 | --- | --- | --- |
-| **Off** (default) | `safe=off` | `safeSearch=off` |
+| **Off** (Mac default) | `safe=off` | `safeSearch=off` |
 | Moderate | `safe=active` | `safeSearch=moderate` |
-| Strict | `safe=active` | `safeSearch=strict` |
+| **Strict** (iPad default) | `safe=active` | `safeSearch=strict` |
 
-With **Off**, nothing is filtered and results can include adult images. Glimpse adds no
-filtering of its own. An engine can still apply filtering it enforces for your country or
+With **Off**, nothing is filtered and results can include adult images. Choosing Off asks you
+to confirm that you are 18 or older. Glimpse adds no filtering of its own. An engine can still apply filtering it enforces for your country or
 network regardless of this setting.
 
 ## Search history and Incognito
@@ -113,7 +117,20 @@ make test    # unit tests for the core package
 
 In Xcode pick the **Glimpse** scheme and run on **My Mac** or an iPad simulator. To run on
 an iPad, set your development team under *Signing & Capabilities*. The iPad app is not part
-of the GitHub releases.
+of the GitHub releases; it goes to TestFlight and the App Store (see [APPSTORE.md](APPSTORE.md)).
+
+## iPad and the App Store
+
+The iPad build differs from the Mac build in a few ways meant for App Review:
+
+* SafeSearch starts at **Strict**.
+* The Google CSE (legacy) provider is not offered.
+* A first-run screen explains how to get a SerpApi key.
+
+Settings → About links to the privacy policy and support pages, which are served by GitHub
+Pages from [`docs/`](docs). `App/Glimpse/PrivacyInfo.xcprivacy` is the privacy manifest.
+The **App Store (iPad)** workflow uploads builds to TestFlight. [APPSTORE.md](APPSTORE.md)
+covers the rest: the App Store Connect record, age rating, privacy answers and review notes.
 
 Releases are cut by pushing a version tag; see [RELEASING.md](RELEASING.md).
 
@@ -131,8 +148,10 @@ Sources/GlimpseCore/           Search providers, models and slideshow state (no 
 Tests/GlimpseCoreTests/        Unit tests
 App/project.yml                XcodeGen spec for the multiplatform (macOS + iPad) app
 App/Glimpse/                   SwiftUI app: search grid, slideshow, settings
+  PrivacyInfo.xcprivacy          Apple privacy manifest (App Store)
+docs/                          GitHub Pages site: home, privacy policy, support
 scripts/                       signing, notarization and version helpers
-.github/workflows/             CI and the tag-driven Mac release
+.github/workflows/             CI, the tag-driven Mac release and the iPad TestFlight upload
 ```
 
 New backends can be added by conforming to `ImageSearchProvider`. Only HTTPS image URLs are

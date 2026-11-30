@@ -77,6 +77,8 @@ struct SearchView: View {
     @ViewBuilder
     private var content: some View {
         switch model.phase {
+        case .idle where model.isMissingCredentials:
+            missingKeyView
         case .idle:
             ContentUnavailableView(
                 "Search for Images",
@@ -86,6 +88,8 @@ struct SearchView: View {
         case .searching:
             ProgressView("Searching \(model.providerKind.displayName)…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed where model.isMissingCredentials:
+            missingKeyView
         case .failed(let message):
             ContentUnavailableView {
                 Label("No Slideshow", systemImage: "exclamationmark.triangle")
@@ -94,6 +98,33 @@ struct SearchView: View {
             }
         case .loaded:
             resultsGrid
+        }
+    }
+
+    /// First-run screen: searching needs a key, so say where to get one and
+    /// how to enter it instead of failing on the first search.
+    private var missingKeyView: some View {
+        ContentUnavailableView {
+            Label("Add Your Search Key", systemImage: "key")
+        } description: {
+            if model.providerKind.usesSerpApi {
+                Text("Glimpse searches Google Images and Bing Images through SerpApi. Create a SerpApi account (there is a free plan), copy your API key and paste it in Settings. It is stored in the Keychain on this device.")
+            } else {
+                Text("Google CSE (legacy) needs a Custom Search API key and search engine ID. Add them in Settings, or pick Google or Bing to search through SerpApi.")
+            }
+        } actions: {
+            #if os(macOS)
+            SettingsLink {
+                Text("Open Settings")
+            }
+            .buttonStyle(.borderedProminent)
+            #else
+            Button("Open Settings") { showingSettings = true }
+                .buttonStyle(.borderedProminent)
+            #endif
+            if model.providerKind.usesSerpApi {
+                Link("Get a Key at serpapi.com", destination: AppLinks.serpApiKey)
+            }
         }
     }
 
@@ -137,7 +168,7 @@ struct SearchView: View {
         }
         ToolbarItem {
             Picker("Search Provider", selection: $model.providerKind) {
-                ForEach(SearchProviderKind.allCases) { kind in
+                ForEach(AppModel.availableProviders) { kind in
                     Text(kind.displayName).tag(kind)
                 }
             }

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glimpse Support</title>
+  <meta name="description" content="Help with Glimpse for Mac and iPad: search keys, SafeSearch, AirPlay and troubleshooting.">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="icon.png" alt="">Glimpse</a>
+      <ul>
+        <li><a href="./#features">Features</a></li>
+        <li><a href="support.html" aria-current="page">Support</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="wrap page">
+    <h1>Support</h1>
+    <p class="meta">Help for Glimpse on Mac and iPad</p>
+
+    <h2>Contact</h2>
+    <p>Found a bug or have a question? <a href="https://github.com/denmanjohn-maker/glimpse/issues/new">Open an issue on GitHub</a>. Please include your device, its macOS or iPadOS version, the Glimpse version (Settings → About) and what you searched for. Existing questions and answers are in the <a href="https://github.com/denmanjohn-maker/glimpse/issues?q=is%3Aissue">issue list</a>.</p>
+
+    <h2>Frequently asked questions</h2>
+
+    <details open>
+      <summary>Why does Glimpse need a SerpApi key?</summary>
+      <p>Google and Bing no longer offer image search APIs to new developers. Microsoft retired the Bing Search APIs in August 2025, and Google closed its Custom Search API to new customers. <a href="https://serpapi.com">SerpApi</a> returns the real Google Images and Bing Images results instead. Create an account (there is a free plan), copy the key from <a href="https://serpapi.com/manage-api-key">serpapi.com/manage-api-key</a> and paste it in Settings → SerpApi. The key is stored in your device's Keychain.</p>
+    </details>
+
+    <details>
+      <summary>How many credits does a search use?</summary>
+      <p>About one SerpApi credit per 100 Google results or per 150 Bing results. The default of 100 results uses one credit. Settings → Results goes up to 1,000, which uses about 10 credits on Google and 7 on Bing. Switching the engine runs the search again.</p>
+    </details>
+
+    <details>
+      <summary>What does SafeSearch do?</summary>
+      <p>Glimpse passes your SafeSearch level straight to the search engine and adds no filtering of its own.</p>
+      <table>
+        <tr><th>Setting</th><th>Google Images</th><th>Bing Images</th></tr>
+        <tr><td>Off</td><td>no filtering</td><td>no filtering</td></tr>
+        <tr><td>Moderate</td><td>filtered (same as Strict)</td><td>moderate filtering</td></tr>
+        <tr><td>Strict</td><td>filtered</td><td>strict filtering</td></tr>
+      </table>
+      <p>On iPad, SafeSearch starts at Strict, and turning it Off asks you to confirm you are 18 or older. With Off, results can include explicit adult images. A search engine can still enforce filtering for your country or network.</p>
+    </details>
+
+    <details>
+      <summary>How do I show the slideshow on an Apple TV or another display?</summary>
+      <p><strong>iPad:</strong> open Control Center → Screen Mirroring and pick the Apple TV or AirPlay display. Glimpse then uses that screen for the slideshow, without controls, while the iPad keeps the controls.</p>
+      <p><strong>Mac:</strong> Control Center → Screen Mirroring → choose the display (pick <em>Use As Separate Display</em>), then click the AirPlay button in the slideshow and choose it. Wired monitors and projectors work the same way.</p>
+    </details>
+
+    <details>
+      <summary>How do I control the slideshow?</summary>
+      <p>Tap or click a thumbnail to start there. Swipe or use ← / → to move, ↑ / ↓ to change the seconds per image, space to play or pause, and esc to close. The controls at the top set timing and transition while it plays, and fade out until you tap or move the pointer.</p>
+    </details>
+
+    <details>
+      <summary>Some images are skipped or won't save</summary>
+      <p>The images come from many different websites. Some refuse downloads, have moved, or are not served over HTTPS, and Glimpse skips those in the slideshow. If saving fails, choose <em>Open Source Page</em> to get the image from its website.</p>
+    </details>
+
+    <details>
+      <summary>"The search service refused the request"</summary>
+      <p>This message comes from SerpApi. The most common causes are a mistyped key or a month's searches used up. Check your key and remaining searches at <a href="https://serpapi.com/manage-api-key">serpapi.com</a>.</p>
+    </details>
+
+    <details>
+      <summary>How do I clear my search history?</summary>
+      <p>Open the chevron at the right of the search box, or Settings → History, and choose <strong>Clear History…</strong>. Turn on <strong>Incognito</strong> to stop recording searches. See the <a href="privacy.html">privacy policy</a> for what is stored where.</p>
+    </details>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Glimpse</span>
+      <span><a href="./">Home</a> · <a href="privacy.html">Privacy Policy</a> · <a href="https://github.com/denmanjohn-maker/glimpse">Source on GitHub</a></span>
+    </div>
+  </footer>
+</body>
+</html>

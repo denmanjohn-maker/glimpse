@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glimpse — image search slideshows</title>
+  <meta name="description" content="Glimpse turns Google Images and Bing Images results into a full-screen slideshow on your Mac or iPad, with transitions, AirPlay and a second-display mode.">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="icon.png" alt="">Glimpse</a>
+      <ul>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#get-started">Get started</a></li>
+        <li><a href="support.html">Support</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <img class="icon" src="icon.png" alt="Glimpse app icon" width="128" height="128">
+      <h1>Search meets slideshow.</h1>
+      <p class="lede">Type a search term. Glimpse fetches Google Images or Bing Images results and plays them as a full-screen slideshow on your Mac or iPad.</p>
+      <div class="cta">
+        <a class="button primary" href="https://github.com/denmanjohn-maker/glimpse/releases/latest">Download for Mac</a>
+        <a class="button secondary" href="#ipad">iPad version</a>
+      </div>
+      <p class="note">Free and open source · macOS 14+ · iPadOS 17+</p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section id="features">
+      <h2>What it does</h2>
+      <div class="grid">
+        <div class="card">
+          <span class="emoji" aria-hidden="true">🔎</span>
+          <h3>Real image results</h3>
+          <p>Google Images and Bing Images, up to 1,000 results per search, with SafeSearch passed straight to the engine.</p>
+        </div>
+        <div class="card">
+          <span class="emoji" aria-hidden="true">🎞️</span>
+          <h3>A proper slideshow</h3>
+          <p>Fade, slide, zoom, blur and Ken Burns transitions, adjustable timing, shuffle and loop. Images load ahead, so nothing stutters.</p>
+        </div>
+        <div class="card">
+          <span class="emoji" aria-hidden="true">📺</span>
+          <h3>AirPlay and second displays</h3>
+          <p>Show the slideshow full screen on an Apple TV, monitor or projector while you keep the controls on your Mac or iPad.</p>
+        </div>
+        <div class="card">
+          <span class="emoji" aria-hidden="true">🕘</span>
+          <h3>History and Incognito</h3>
+          <p>Re-run and pin past searches, or switch to Incognito so nothing is recorded. Images are cached in memory only, never on disk.</p>
+        </div>
+        <div class="card">
+          <span class="emoji" aria-hidden="true">💾</span>
+          <h3>Save and share</h3>
+          <p>Save the full-size original, copy it, share it, or open the page it came from.</p>
+        </div>
+        <div class="card">
+          <span class="emoji" aria-hidden="true">🔒</span>
+          <h3>Private by design</h3>
+          <p>No accounts, analytics or ads. Your key stays in the Keychain on your device. <a href="privacy.html">Privacy policy</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="get-started">
+      <h2>Get started</h2>
+      <p>Glimpse gets its results from <a href="https://serpapi.com">SerpApi</a>, which returns real Google Images and Bing Images results. One key covers both engines, and SerpApi has a free plan.</p>
+      <ol class="steps">
+        <li>Create an account at serpapi.com and copy your key from <a href="https://serpapi.com/manage-api-key">serpapi.com/manage-api-key</a>.</li>
+        <li>Open Glimpse and go to Settings (<kbd>⌘,</kbd> on the Mac, the gear button on iPad).</li>
+        <li>Paste the key under <strong>SerpApi</strong>, search for anything and tap a thumbnail to start the slideshow.</li>
+      </ol>
+      <p>A search uses about one SerpApi credit per 100 Google results or per 150 Bing results.</p>
+    </section>
+
+    <section id="mac">
+      <h2>Mac</h2>
+      <p>Download <code>Glimpse-&lt;version&gt;.dmg</code> from the <a href="https://github.com/denmanjohn-maker/glimpse/releases/latest">latest release</a>, open it and drag Glimpse to Applications. The app runs natively on Apple silicon and Intel and needs macOS 14 or later.</p>
+    </section>
+
+    <section id="ipad">
+      <h2>iPad</h2>
+      <p>Glimpse for iPad is coming to the App Store. Until then you can build it from source with Xcode; see the <a href="https://github.com/denmanjohn-maker/glimpse#building-from-source">README</a>. On iPad, SafeSearch starts at Strict.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Glimpse</span>
+      <span><a href="support.html">Support</a> · <a href="privacy.html">Privacy Policy</a> · <a href="https://github.com/denmanjohn-maker/glimpse">Source on GitHub</a></span>
+    </div>
+  </footer>
+</body>
+</html>

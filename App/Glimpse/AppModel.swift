@@ -52,7 +52,9 @@ final class AppModel {
     var resultCount: Int {
         didSet { defaults.set(resultCount, forKey: Keys.resultCount) }
     }
-    /// Passed straight to the search engine. Off by default: nothing is filtered.
+    /// Passed straight to the search engine. On the Mac it is Off by default,
+    /// so nothing is filtered; on iPad it starts at Strict, and Settings asks
+    /// for an 18+ confirmation before turning it off.
     var safeSearch: SafeSearch {
         didSet { defaults.set(safeSearch.rawValue, forKey: Keys.safeSearch) }
     }
@@ -95,6 +97,40 @@ final class AppModel {
     /// Bumped when displays are connected or removed, so menus listing them refresh.
     var displayChanges = 0
 
+    /// The engines offered in pickers. The iPad build leaves out Google CSE
+    /// (legacy): Google switches that API off on January 1, 2027, and new
+    /// customers cannot get a key.
+    static var availableProviders: [SearchProviderKind] {
+        #if os(iOS)
+        SearchProviderKind.allCases.filter { $0 != .googleCustomSearch }
+        #else
+        SearchProviderKind.allCases
+        #endif
+    }
+
+    /// `kind`, or Google when this platform does not offer `kind`.
+    static func supportedProvider(_ kind: SearchProviderKind) -> SearchProviderKind {
+        availableProviders.contains(kind) ? kind : .google
+    }
+
+    /// SafeSearch for people who have never chosen a level.
+    static var defaultSafeSearch: SafeSearch {
+        #if os(iOS)
+        .strict
+        #else
+        .off
+        #endif
+    }
+
+    /// True when the selected engine has no key yet, so searching cannot work.
+    var isMissingCredentials: Bool {
+        if providerKind.usesSerpApi {
+            return credentials.serpApiKey.trimmedForKey.isEmpty
+        }
+        return credentials.googleAPIKey.trimmedForKey.isEmpty
+            || credentials.googleSearchEngineID.trimmedForKey.isEmpty
+    }
+
     /// Seconds per image offered in menus.
     static let intervalPresets: [TimeInterval] = [2, 3, 5, 8, 10, 15, 20, 30, 45, 60]
     static let intervalRange = Slideshow.minimumInterval...Slideshow.maximumInterval
@@ -133,9 +169,11 @@ final class AppModel {
     init(defaults: UserDefaults = .standard, keychain: KeychainStore = KeychainStore(service: "Glimpse")) {
         self.defaults = defaults
         self.keychain = keychain
-        providerKind = defaults.string(forKey: Keys.provider).flatMap(SearchProviderKind.init(rawValue:)) ?? .google
+        providerKind = Self.supportedProvider(
+            defaults.string(forKey: Keys.provider).flatMap(SearchProviderKind.init(rawValue:)) ?? .google
+        )
         resultCount = min(max(defaults.object(forKey: Keys.resultCount) as? Int ?? 100, 10), 1000)
-        safeSearch = defaults.string(forKey: Keys.safeSearch).flatMap(SafeSearch.init(rawValue:)) ?? .off
+        safeSearch = defaults.string(forKey: Keys.safeSearch).flatMap(SafeSearch.init(rawValue:)) ?? Self.defaultSafeSearch
         slideInterval = defaults.object(forKey: Keys.slideInterval) as? TimeInterval ?? 5
         shuffleSlides = defaults.object(forKey: Keys.shuffleSlides) as? Bool ?? false
         loopSlides = defaults.object(forKey: Keys.loopSlides) as? Bool ?? true
@@ -196,7 +234,7 @@ final class AppModel {
     func runHistoryEntry(_ entry: SearchHistoryEntry) {
         query = entry.query
         isRestoringHistoryEntry = true
-        providerKind = entry.provider
+        providerKind = Self.supportedProvider(entry.provider)
         isRestoringHistoryEntry = false
         search()
     }
@@ -240,4 +278,8 @@ final class AppModel {
         static let googleAPIKey = "googleAPIKey"
         static let googleSearchEngineID = "googleSearchEngineID"
     }
+}
+
+private extension String {
+    var trimmedForKey: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 }
