@@ -45,8 +45,9 @@ Never commit the `.p12` or `.p8`. Only the workflow's temporary keychain sees th
 
 The **App Store (iPad)** workflow (`.github/workflows/appstore.yml`) archives the iPad app and uploads it to App Store Connect. It runs on every version tag, and on demand from **Actions → App Store (iPad) → Run workflow**. It uses the same `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_API_KEY_P8` secrets as the Mac release. If they are missing, it skips the upload and says so.
 
+* **Xcode 26.** App Store Connect only accepts builds made with Xcode 26 or later, so the workflow selects the newest Xcode 26 on the `macos-15` runner.
 * **The key needs the Admin role.** Xcode's cloud signing uses the API key to create the Apple Distribution certificate and the App Store provisioning profile. A *Developer* role key can notarize the Mac app, but it can't do this. Either change the key's role, or generate a second key with *Admin* and store that in the `ASC_*` secrets. The Admin key notarizes too.
 * **The app record must exist first.** See [APPSTORE.md](APPSTORE.md).
-* **Build numbers.** The build number is `CURRENT_PROJECT_VERSION.<run number>` (e.g. `5.12`), so re-running the workflow never clashes with a build App Store Connect has already seen. Bump `MARKETING_VERSION` for each App Store release.
+* **Build numbers.** The build number is `CURRENT_PROJECT_VERSION.<run number>.<attempt>` (e.g. `5.12.1`), so neither a new run nor a re-run of the same one clashes with a build App Store Connect has already seen. Bump `MARKETING_VERSION` for each App Store release.
 
 Submitting a build for review is done by hand in App Store Connect. Everything you need is in [APPSTORE.md](APPSTORE.md).

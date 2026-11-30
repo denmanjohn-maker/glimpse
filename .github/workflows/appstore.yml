@@ -33,6 +33,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The runner defaults to Xcode 16, but App Store Connect only accepts
+      # builds made with Xcode 26 or later and the iPadOS 26 SDK (since
+      # April 28, 2026). Use the newest Xcode 26 the image has.
+      - name: Select Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$xcode" ] || { echo "error: no Xcode 26 on this runner; App Store uploads need it" >&2; ls -d /Applications/Xcode*.app >&2; exit 1; }
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+
       - name: Check secrets
         id: secrets
         run: |
@@ -62,9 +72,10 @@ jobs:
           brew install xcodegen
           xcodegen generate --spec App/project.yml --project App
           # App Store Connect refuses a build number it has seen before for the
-          # same version, so append the run number: 5.1, 5.2, ... per rerun.
+          # same version, so append the run number and the attempt (a re-run
+          # keeps the run number): 5.12.1, 5.12.2, 5.13.1, ...
           base=$(sed -n 's/.*CURRENT_PROJECT_VERSION: "\(.*\)".*/\1/p' App/project.yml)
-          build="$base.$GITHUB_RUN_NUMBER"
+          build="$base.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
           echo "Build number $build"
           xcodebuild archive \
             -project App/Glimpse.xcodeproj -scheme Glimpse -configuration Release \

@@ -93,8 +93,11 @@ Answer the questionnaire as follows:
 This has to match `PrivacyInfo.xcprivacy`.
 
 * **Data collection:** Yes, the app collects data.
-* **Search History.** Purpose: App Functionality. Linked to the user: **No**. Used for
-  tracking: **No**. This is because search terms go to SerpApi, a third-party partner.
+* **Search History.** Purpose: App Functionality. Linked to the user: **Yes**. Used for
+  tracking: **No**. Search terms go to SerpApi, a third-party partner, together with the
+  user's own SerpApi API key, and SerpApi keeps searches in its archive for that account.
+  Apple counts data a partner links to an account as linked, even though Glimpse has no
+  accounts of its own.
 * Nothing else is collected.
 
 ## 6. Screenshots
