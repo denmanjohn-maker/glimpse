@@ -1,0 +1,109 @@
+name: App Store (iPad)
+
+# Archives the iPad app and uploads it to App Store Connect (TestFlight).
+# Runs on version tags, next to the Mac release, and on demand from the
+# Actions tab. See APPSTORE.md and RELEASING.md.
+#
+# Uses the App Store Connect API key secrets the Mac release already has
+# (APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_API_KEY_P8). The key needs
+# the Admin role: Xcode's cloud signing creates the Apple Distribution
+# certificate and the App Store provisioning profile with it. Without the
+# secrets the job only reports that it skipped the upload.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appstore-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Upload to TestFlight
+    runs-on: macos-15
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        id: secrets
+        run: |
+          missing=()
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8; do
+            [ -n "${!v}" ] || missing+=("$v")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::notice::App Store upload skipped: missing secrets ${missing[*]} (see RELEASING.md)."
+            echo "ready=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the version matches the tag
+        if: steps.secrets.outputs.ready == '1' && startsWith(github.ref, 'refs/tags/')
+        run: scripts/check-version.sh "$GITHUB_REF_NAME"
+
+      - name: Test
+        if: steps.secrets.outputs.ready == '1'
+        run: swift test
+
+      - name: Archive
+        if: steps.secrets.outputs.ready == '1'
+        run: |
+          echo "$ASC_API_KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          brew install xcodegen
+          xcodegen generate --spec App/project.yml --project App
+          # App Store Connect refuses a build number it has seen before for the
+          # same version, so append the run number: 5.1, 5.2, ... per rerun.
+          base=$(sed -n 's/.*CURRENT_PROJECT_VERSION: "\(.*\)".*/\1/p' App/project.yml)
+          build="$base.$GITHUB_RUN_NUMBER"
+          echo "Build number $build"
+          xcodebuild archive \
+            -project App/Glimpse.xcodeproj -scheme Glimpse -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Glimpse.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="$build"
+
+      - name: Upload to App Store Connect
+        if: steps.secrets.outputs.ready == '1'
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Glimpse.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "::notice::Uploaded. The build appears in App Store Connect → TestFlight after Apple finishes processing it (usually 5–30 minutes)."
+
+      - name: Clean up signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

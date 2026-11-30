@@ -4,25 +4,32 @@ import GlimpseCore
 struct SettingsView: View {
     @Bindable var model: AppModel
     @State private var confirmingClear = false
+    @State private var confirmingSafeSearchOff = false
 
     var body: some View {
         Form {
             Section {
                 Picker("Provider", selection: $model.providerKind) {
-                    ForEach(SearchProviderKind.allCases) { kind in
+                    ForEach(AppModel.availableProviders) { kind in
                         Text(kind.displayName).tag(kind)
                     }
                 }
                 Stepper("Results: \(model.resultCount)", value: $model.resultCount, in: 50...1000, step: 50)
-                Picker("SafeSearch", selection: $model.safeSearch) {
+                Picker("SafeSearch", selection: safeSearchSelection) {
                     ForEach(SafeSearch.allCases) { level in
                         Text(level.displayName).tag(level)
                     }
                 }
+                .alert("Turn Off SafeSearch?", isPresented: $confirmingSafeSearchOff) {
+                    Button("I’m 18 or Older", role: .destructive) { model.safeSearch = .off }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("With SafeSearch off, the search engine filters nothing, and results can include explicit adult images. Only turn it off if you are 18 or older.")
+                }
             } header: {
                 Text("Search")
             } footer: {
-                Text("SafeSearch Off asks the search engine not to filter anything, so results can include adult images. Google only offers Off and Strict.")
+                Text("SafeSearch Off asks the search engine not to filter anything, so results can include explicit adult images, and is only for people 18 or older. Google only offers Off and Strict; Moderate uses Strict there.")
             }
 
             Section {
@@ -69,13 +76,14 @@ struct SettingsView: View {
 
             Section {
                 SecureField("API Key", text: $model.credentials.serpApiKey)
-                Link("Get a key at serpapi.com", destination: URL(string: "https://serpapi.com/manage-api-key")!)
+                Link("Get a key at serpapi.com", destination: AppLinks.serpApiKey)
             } header: {
                 Text("SerpApi (Google and Bing)")
             } footer: {
                 Text("One SerpApi key searches both Google Images and Bing Images. Each search uses about one credit per 100 Google results or per 150 Bing results, so large result counts use several credits. Google CSE (legacy) returns at most 100.")
             }
 
+            #if os(macOS)
             Section {
                 SecureField("API Key", text: $model.credentials.googleAPIKey)
                 TextField("Search Engine ID (cx)", text: $model.credentials.googleSearchEngineID)
@@ -85,7 +93,33 @@ struct SettingsView: View {
             } footer: {
                 Text("Only for existing Custom Search JSON API keys. Google closed this API to new customers and switches it off on January 1, 2027.")
             }
+            #endif
+
+            Section {
+                Link("Privacy Policy", destination: AppLinks.privacyPolicy)
+                Link("Support", destination: AppLinks.support)
+                Link("Website", destination: AppLinks.website)
+                LabeledContent("Version", value: AppLinks.versionString)
+            } header: {
+                Text("About")
+            } footer: {
+                Text("Glimpse collects no data and has no analytics or ads. Your searches go to SerpApi and the search engine; images load straight from the sites that host them.")
+            }
         }
         .formStyle(.grouped)
+    }
+
+    /// Choosing Off asks for an 18+ confirmation first, every time.
+    private var safeSearchSelection: Binding<SafeSearch> {
+        Binding(
+            get: { model.safeSearch },
+            set: { level in
+                if level == .off, model.safeSearch != .off {
+                    confirmingSafeSearchOff = true
+                } else {
+                    model.safeSearch = level
+                }
+            }
+        )
     }
 }

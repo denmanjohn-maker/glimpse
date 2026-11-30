@@ -13,7 +13,7 @@ The **Release** workflow then runs the tests, builds a universal (arm64 + x86_64
 
 Release notes are auto-generated from merged PRs. Tags with a suffix (`v0.2.0-rc1`) are marked pre-release; the suffix is not part of the app version, so `v0.2.0-rc1` and `v0.2.0` both need `MARKETING_VERSION: "0.2.0"`. The workflow fails early if the tag's version doesn't match `MARKETING_VERSION`.
 
-The iPad app is not part of the release; build it from Xcode (see the README).
+The iPad app is not part of the GitHub release. The same tag also starts the **App Store (iPad)** workflow, which uploads the iPad build to TestFlight (see below).
 
 ## Signing and notarization
 
@@ -40,3 +40,13 @@ How to get them:
 2. **API key.** In App Store Connect go to *Users and Access → Integrations → Team Keys*, generate a key with the *Developer* role, and download the `.p8` (it can be downloaded only once). Note the Key ID and the Issuer ID shown on that page. Then `base64 -i AuthKey_<KEY_ID>.p8 | pbcopy` and paste.
 
 Never commit the `.p12` or `.p8`. Only the workflow's temporary keychain sees them, and it is deleted at the end of the job.
+
+## iPad: TestFlight and the App Store
+
+The **App Store (iPad)** workflow (`.github/workflows/appstore.yml`) archives the iPad app and uploads it to App Store Connect. It runs on every version tag, and on demand from **Actions → App Store (iPad) → Run workflow**. It uses the same `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_API_KEY_P8` secrets as the Mac release. If they are missing, it skips the upload and says so.
+
+* **The key needs the Admin role.** Xcode's cloud signing uses the API key to create the Apple Distribution certificate and the App Store provisioning profile. A *Developer* role key can notarize the Mac app, but it can't do this. Either change the key's role, or generate a second key with *Admin* and store that in the `ASC_*` secrets. The Admin key notarizes too.
+* **The app record must exist first.** See [APPSTORE.md](APPSTORE.md).
+* **Build numbers.** The build number is `CURRENT_PROJECT_VERSION.<run number>` (e.g. `5.12`), so re-running the workflow never clashes with a build App Store Connect has already seen. Bump `MARKETING_VERSION` for each App Store release.
+
+Submitting a build for review is done by hand in App Store Connect. Everything you need is in [APPSTORE.md](APPSTORE.md).
