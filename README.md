@@ -5,9 +5,9 @@ Search meets an image gallery slideshow.
 Glimpse is a SwiftUI app for **macOS and iPad**. You type a search term, it fetches
 **Google Images** or **Bing Images** results, and plays them as a full screen slideshow.
 
-Website: <https://denmanjohn-maker.github.io/glimpse/> ·
-[Privacy Policy](https://denmanjohn-maker.github.io/glimpse/privacy.html) ·
-[Support](https://denmanjohn-maker.github.io/glimpse/support.html)
+Website: <https://glimpse.pages.jdtechprojects.net/> ·
+[Privacy Policy](https://glimpse.pages.jdtechprojects.net/privacy.html) ·
+[Support](https://glimpse.pages.jdtechprojects.net/support.html)
 
 ## Install (Mac)
 
