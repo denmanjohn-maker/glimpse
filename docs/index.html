@@ -3,101 +3,184 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Glimpse — image search slideshows</title>
-  <meta name="description" content="Glimpse turns Google Images and Bing Images results into a full-screen slideshow on your Mac or iPad, with transitions, AirPlay and a second-display mode.">
+  <title>Glimpse: image search as a full-screen slideshow for Mac and iPad</title>
+  <meta name="description" content="Type a search term and Glimpse plays the Google Images or Bing Images results as a full-screen slideshow on your Mac or iPad, with transitions, AirPlay and a second-display mode. Free and open source.">
+  <meta name="theme-color" content="#0b0a1f">
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Glimpse: search meets slideshow">
+  <meta property="og:description" content="Image search results as a full-screen slideshow on your Mac or iPad. Free and open source.">
+  <meta property="og:url" content="https://glimpse.pages.jdtechprojects.net/">
+  <meta property="og:image" content="https://glimpse.pages.jdtechprojects.net/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="nav">
     <div class="wrap">
-      <a class="brand" href="./"><img src="icon.png" alt="">Glimpse</a>
-      <ul>
-        <li><a href="#features">Features</a></li>
-        <li><a href="#get-started">Get started</a></li>
-        <li><a href="support.html">Support</a></li>
-        <li><a href="privacy.html">Privacy</a></li>
-      </ul>
+      <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32">Glimpse</a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#get-started">Get started</a></li>
+          <li><a href="support.html">Support</a></li>
+          <li><a class="nav-cta" href="#download">Download</a></li>
+        </ul>
+      </nav>
     </div>
   </header>
 
+  <main id="main">
   <div class="hero">
-    <div class="wrap">
-      <img class="icon" src="icon.png" alt="Glimpse app icon" width="128" height="128">
-      <h1>Search meets slideshow.</h1>
-      <p class="lede">Type a search term. Glimpse fetches Google Images or Bing Images results and plays them as a full-screen slideshow on your Mac or iPad.</p>
-      <div class="cta">
-        <a class="button primary" href="https://github.com/denmanjohn-maker/glimpse/releases/latest">Download for Mac</a>
-        <a class="button secondary" href="#ipad">iPad version</a>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">For Mac and iPad</p>
+        <h1>Search meets <em>slideshow.</em></h1>
+        <p class="lede">Type anything. Glimpse fetches real Google Images or Bing Images results and plays them full screen, with smooth transitions, on your Mac, iPad, Apple&nbsp;TV or projector.</p>
+        <div class="cta">
+          <a class="button primary" href="https://github.com/denmanjohn-maker/glimpse/releases/latest">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download for Mac
+          </a>
+          <a class="button ghost" href="#ipad">iPad version</a>
+        </div>
+        <p class="note">Free and open source · macOS 14+ on Apple silicon and Intel · iPadOS 17+</p>
       </div>
-      <p class="note">Free and open source · macOS 14+ · iPadOS 17+</p>
+
+      <figure class="stage" aria-label="Illustration of Glimpse playing a slideshow for the search “golden hour”">
+        <div class="window">
+          <div class="titlebar" aria-hidden="true">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="search"><svg viewBox="0 0 24 24" width="13" height="13"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>golden hour</span>
+            <span class="seg"><b>Google</b><span>Bing</span></span>
+          </div>
+          <div class="screen" aria-hidden="true">
+            <div class="slide s1"></div>
+            <div class="slide s2"></div>
+            <div class="slide s3"></div>
+            <div class="slide s4"></div>
+            <div class="hud"><span>Ken Burns</span><span>5 s</span><span class="airplay">AirPlay</span></div>
+          </div>
+          <div class="strip" aria-hidden="true"><i class="t1"></i><i class="t2"></i><i class="t3"></i><i class="t4"></i><i class="t1"></i><i class="t3"></i></div>
+        </div>
+        <figcaption>Illustration. Your searches play real photos.</figcaption>
+      </figure>
     </div>
   </div>
 
-  <main class="wrap">
-    <section id="features">
-      <h2>What it does</h2>
-      <div class="grid">
-        <div class="card">
-          <span class="emoji" aria-hidden="true">🔎</span>
+    <section id="features" class="wrap">
+      <p class="eyebrow">What it does</p>
+      <h2 class="section-title">A slideshow for anything you can search.</h2>
+
+      <div class="feature">
+        <div class="feature-text">
           <h3>Real image results</h3>
-          <p>Google Images and Bing Images, up to 1,000 results per search, with SafeSearch passed straight to the engine.</p>
+          <p>Google Images and Bing Images, up to 1,000 results per search. SafeSearch goes straight to the engine, so what you get is what the engine returns. Nothing is re-ranked.</p>
+          <ul class="chips" aria-label="Search engines"><li>Google Images</li><li>Bing Images</li><li>SafeSearch</li><li>Up to 1,000 results</li></ul>
         </div>
-        <div class="card">
-          <span class="emoji" aria-hidden="true">🎞️</span>
+        <div class="feature-art grid-art" aria-hidden="true">
+          <i class="t1"></i><i class="t2"></i><i class="t3"></i><i class="t4"></i><i class="t3"></i><i class="t1"></i><i class="t4"></i><i class="t2"></i><i class="t1"></i>
+        </div>
+      </div>
+
+      <div class="feature flip">
+        <div class="feature-text">
           <h3>A proper slideshow</h3>
-          <p>Fade, slide, zoom, blur and Ken Burns transitions, adjustable timing, shuffle and loop. Images load ahead, so nothing stutters.</p>
+          <p>Pick a transition, set the timing, shuffle or loop. The next images load ahead of time, so nothing stutters on the big screen.</p>
+          <ul class="chips" aria-label="Transitions"><li>Fade</li><li>Slide</li><li>Zoom</li><li>Blur</li><li>Ken Burns</li><li>Shuffle</li><li>Loop</li></ul>
         </div>
-        <div class="card">
-          <span class="emoji" aria-hidden="true">📺</span>
+        <div class="feature-art wipe-art" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+      </div>
+
+      <div class="feature">
+        <div class="feature-text">
           <h3>AirPlay and second displays</h3>
-          <p>Show the slideshow full screen on an Apple TV, monitor or projector while you keep the controls on your Mac or iPad.</p>
+          <p>Send the slideshow full screen to an Apple&nbsp;TV, monitor or projector and keep the controls on your Mac or iPad. Good for parties, classrooms and mood boards.</p>
         </div>
-        <div class="card">
-          <span class="emoji" aria-hidden="true">🕘</span>
+        <div class="feature-art cast-art" aria-hidden="true">
+          <svg viewBox="0 0 400 220">
+            <rect x="170" y="18" width="214" height="134" rx="10" class="tv"/>
+            <rect x="180" y="28" width="194" height="114" rx="4" class="tv-screen"/>
+            <rect x="256" y="152" width="42" height="14" class="tv"/>
+            <rect x="236" y="166" width="82" height="6" rx="3" class="tv"/>
+            <rect x="16" y="92" width="120" height="78" rx="8" class="mac"/>
+            <rect x="24" y="100" width="104" height="62" rx="3" class="mac-screen"/>
+            <path d="M6 176h140l-8 8H14z" class="mac"/>
+            <path d="M120 70 Q150 40 180 60" class="beam"/>
+            <path d="M112 56 Q150 18 190 44" class="beam"/>
+          </svg>
+        </div>
+      </div>
+
+      <ul class="mini">
+        <li>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <h3>History and Incognito</h3>
           <p>Re-run and pin past searches, or switch to Incognito so nothing is recorded. Images are cached in memory only, never on disk.</p>
-        </div>
-        <div class="card">
-          <span class="emoji" aria-hidden="true">💾</span>
+        </li>
+        <li>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <h3>Save and share</h3>
           <p>Save the full-size original, copy it, share it, or open the page it came from.</p>
-        </div>
-        <div class="card">
-          <span class="emoji" aria-hidden="true">🔒</span>
+        </li>
+        <li>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
           <h3>Private by design</h3>
-          <p>No accounts, analytics or ads. Your key stays in the Keychain on your device. <a href="privacy.html">Privacy policy</a></p>
-        </div>
+          <p>No accounts, analytics or ads. Your key stays in the Keychain on your device. <a href="privacy.html">Read the privacy policy</a>.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="get-started" class="band">
+      <div class="wrap">
+        <p class="eyebrow">Get started</p>
+        <h2 class="section-title">Three steps to your first slideshow.</h2>
+        <p class="intro">Glimpse gets its results from <a href="https://serpapi.com">SerpApi</a>, which returns real Google Images and Bing Images results. One key covers both engines, and SerpApi has a free plan.</p>
+        <ol class="steps">
+          <li><h3>Get a free key</h3><p>Create a SerpApi account and copy your key from <a href="https://serpapi.com/manage-api-key">serpapi.com/manage-api-key</a>.</p></li>
+          <li><h3>Paste it in Settings</h3><p>Open Glimpse and go to Settings (<kbd>⌘,</kbd> on the Mac, the gear button on iPad). Paste the key under <strong>SerpApi</strong>.</p></li>
+          <li><h3>Search and play</h3><p>Search for anything and tap a thumbnail to start the slideshow.</p></li>
+        </ol>
+        <p class="fineprint">A search uses about one SerpApi credit per 100 Google results or per 150 Bing results.</p>
       </div>
     </section>
 
-    <section id="get-started">
-      <h2>Get started</h2>
-      <p>Glimpse gets its results from <a href="https://serpapi.com">SerpApi</a>, which returns real Google Images and Bing Images results. One key covers both engines, and SerpApi has a free plan.</p>
-      <ol class="steps">
-        <li>Create an account at serpapi.com and copy your key from <a href="https://serpapi.com/manage-api-key">serpapi.com/manage-api-key</a>.</li>
-        <li>Open Glimpse and go to Settings (<kbd>⌘,</kbd> on the Mac, the gear button on iPad).</li>
-        <li>Paste the key under <strong>SerpApi</strong>, search for anything and tap a thumbnail to start the slideshow.</li>
-      </ol>
-      <p>A search uses about one SerpApi credit per 100 Google results or per 150 Bing results.</p>
-    </section>
-
-    <section id="mac">
-      <h2>Mac</h2>
-      <p>Download <code>Glimpse-&lt;version&gt;.dmg</code> from the <a href="https://github.com/denmanjohn-maker/glimpse/releases/latest">latest release</a>, open it and drag Glimpse to Applications. The app runs natively on Apple silicon and Intel and needs macOS 14 or later.</p>
-    </section>
-
-    <section id="ipad">
-      <h2>iPad</h2>
-      <p>Glimpse for iPad is coming to the App Store. Until then you can build it from source with Xcode; see the <a href="https://github.com/denmanjohn-maker/glimpse#building-from-source">README</a>. On iPad, SafeSearch starts at Strict.</p>
+    <section id="download" class="wrap">
+      <p class="eyebrow">Download</p>
+      <h2 class="section-title">Free on the Mac today.</h2>
+      <div class="platforms">
+        <div class="platform" id="mac">
+          <h3>Mac</h3>
+          <p>Download <code>Glimpse-&lt;version&gt;.dmg</code>, open it and drag Glimpse to Applications. Runs natively on Apple silicon and Intel and needs macOS 14 or later.</p>
+          <a class="button primary" href="https://github.com/denmanjohn-maker/glimpse/releases/latest">Download for Mac</a>
+        </div>
+        <div class="platform" id="ipad">
+          <h3>iPad <span class="badge">Coming to the App Store</span></h3>
+          <p>Until it's on the App Store, you can build it from source with Xcode. The <a href="https://github.com/denmanjohn-maker/glimpse#building-from-source">README</a> has the steps. On iPad, SafeSearch starts at Strict.</p>
+          <a class="button outline" href="https://github.com/denmanjohn-maker/glimpse#building-from-source">Build from source</a>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap">
-      <span>© 2026 Glimpse</span>
-      <span><a href="support.html">Support</a> · <a href="privacy.html">Privacy Policy</a> · <a href="https://github.com/denmanjohn-maker/glimpse">Source on GitHub</a></span>
+      <div class="foot-main">
+        <a class="brand" href="./"><img src="icon.png" alt="" width="28" height="28">Glimpse</a>
+        <span><a href="support.html">Support</a> · <a href="privacy.html">Privacy Policy</a> · <a href="https://github.com/denmanjohn-maker/glimpse">Source on GitHub</a></span>
+      </div>
+      <p class="more">More Mac and iPhone apps from the same developer:
+        <a href="https://hypericon.pages.jdtechprojects.net/">HyperIcon</a> ·
+        <a href="https://macdisksleuth.pages.jdtechprojects.net/">MacDiskSleuth</a> ·
+        <a href="https://denmanjohn-maker.github.io/pickleball-screensaver/">Pickleball Screensaver</a> ·
+        <a href="https://denmanjohn-maker.github.io/pickleball-training-genie-ios/">Pickleball Genie</a>
+      </p>
     </div>
   </footer>
 </body>

@@ -17,9 +17,9 @@ What follows is the part done in App Store Connect.
 
 1. **Publish the website.** In GitHub, go to Settings → Pages → *Build and deployment*,
    choose *Deploy from a branch*, then **main** and **/docs**. After a minute these work:
-   * <https://denmanjohn-maker.github.io/glimpse/>
-   * <https://denmanjohn-maker.github.io/glimpse/privacy.html> (Privacy Policy URL)
-   * <https://denmanjohn-maker.github.io/glimpse/support.html> (Support URL)
+   * <https://glimpse.pages.jdtechprojects.net/>
+   * <https://glimpse.pages.jdtechprojects.net/privacy.html> (Privacy Policy URL)
+   * <https://glimpse.pages.jdtechprojects.net/support.html> (Support URL)
 2. **Register the bundle ID.** At developer.apple.com go to Certificates, IDs & Profiles →
    Identifiers → `+` → App IDs → App. Use the explicit ID `com.jdenman.glimpse`. No
    capabilities are needed. (Automatic signing also registers it on the first upload.)
@@ -50,9 +50,9 @@ Product → Archive → Distribute App → App Store Connect.
 | --- | --- |
 | Subtitle | Image search slideshows |
 | Category | Primary **Photo & Video** · Secondary **Entertainment** |
-| Privacy Policy URL | `https://denmanjohn-maker.github.io/glimpse/privacy.html` |
-| Support URL | `https://denmanjohn-maker.github.io/glimpse/support.html` |
-| Marketing URL | `https://denmanjohn-maker.github.io/glimpse/` |
+| Privacy Policy URL | `https://glimpse.pages.jdtechprojects.net/privacy.html` |
+| Support URL | `https://glimpse.pages.jdtechprojects.net/support.html` |
+| Marketing URL | `https://glimpse.pages.jdtechprojects.net/` |
 | Copyright | 2026 *your name* |
 | Price | Free |
 | Keywords | `image search,slideshow,photo,airplay,apple tv,wallpaper,pictures,gallery,bing,inspiration` |
