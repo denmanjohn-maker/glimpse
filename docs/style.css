@@ -272,7 +272,7 @@ main > section.band + section { margin-top: 80px; }
 
 .mini {
   list-style: none; padding: 0; margin: 40px 0 0;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px 48px;
   border-top: 1px solid var(--border); padding-top: 40px;
 }
 .mini svg { width: 28px; height: 28px; color: var(--link); margin-bottom: 12px; }
