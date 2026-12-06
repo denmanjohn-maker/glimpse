@@ -53,6 +53,17 @@ With **Off**, nothing is filtered and results can include adult images. Choosing
 to confirm that you are 18 or older. Glimpse adds no filtering of its own. An engine can still apply filtering it enforces for your country or
 network regardless of this setting.
 
+## Tabs
+
+* Open a tab with <kbd>⌘T</kbd> or the **New Tab** toolbar button, and search something
+  else there: each tab keeps its own search, results, slideshow and engine, so the other
+  tabs are left alone. Windows are independent of each other too.
+* The tab row appears once a window has two or more tabs. Click a tab to show it, its **×**
+  (or <kbd>⌘W</kbd>) to close it; right-click for **Close Other Tabs**.
+  <kbd>⌃⇥</kbd> / <kbd>⌃⇧⇥</kbd> show the next and previous tab.
+* Picking an engine in a tab re-runs only that tab's search. New tabs start on the engine
+  picked last (Settings → **Default Engine**). Tabs are not saved when Glimpse quits.
+
 ## Search history and Incognito
 
 * The chevron at the right of the search box lists past searches, newest first, with the

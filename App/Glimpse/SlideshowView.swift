@@ -29,12 +29,15 @@ struct SlideshowView: View {
     @Environment(\.openURL) private var openURL
     @State private var saveRequest: ImageResult?
 
+    /// The tab's results, in their original order.
+    private let images: [ImageResult]
     private let onClose: () -> Void
 
-    init(model: AppModel, startIndex: Int, onClose: @escaping () -> Void) {
+    init(model: AppModel, images: [ImageResult], startIndex: Int, onClose: @escaping () -> Void) {
         self.model = model
+        self.images = images
         var slideshow = Slideshow(
-            images: model.results,
+            images: images,
             startIndex: startIndex,
             interval: model.slideInterval,
             loops: model.loopSlides
@@ -178,7 +181,7 @@ struct SlideshowView: View {
             if shuffled {
                 slideshow.shuffle()
             } else {
-                slideshow.restoreOrder(model.results)
+                slideshow.restoreOrder(images)
             }
         }
         .onChange(of: model.slideInterval) { _, seconds in
