@@ -2,31 +2,17 @@ import Foundation
 import Observation
 import GlimpseCore
 
-/// App-wide state: the current search, its results and the user's settings.
+/// App-wide state: the user's settings, keys and search history. Each tab
+/// runs its own search in a `SearchSession`.
 @MainActor
 @Observable
 final class AppModel {
-    enum Phase: Equatable {
-        case idle
-        case searching
-        case loaded
-        case failed(String)
-    }
-
-    var query = ""
-    private(set) var results: [ImageResult] = []
-    private(set) var phase: Phase = .idle
-
     // MARK: Settings (persisted)
 
-    var providerKind: SearchProviderKind {
-        didSet {
-            defaults.set(providerKind.rawValue, forKey: Keys.provider)
-            // Show the same search on the newly picked engine. Done here, not
-            // in a view: every window shares this model, and each view
-            // reacting would run (and bill) the search once per window.
-            if providerKind != oldValue, hasSearched, !isRestoringHistoryEntry { search() }
-        }
+    /// The engine new tabs start on: the one picked last, in any tab or in
+    /// Settings. Each tab then keeps its own (`SearchSession.providerKind`).
+    var lastProviderKind: SearchProviderKind {
+        didSet { defaults.set(lastProviderKind.rawValue, forKey: Keys.provider) }
     }
 
     // MARK: History and Incognito (persisted)
@@ -92,8 +78,6 @@ final class AppModel {
     /// The slideshow that currently feeds the second display. Windows share
     /// this model, so only the owner may update or clear the output.
     var externalOwner: UUID?
-    /// Bumped by the Find Images command to focus the search field.
-    var focusSearchRequests = 0
     /// Bumped when displays are connected or removed, so menus listing them refresh.
     var displayChanges = 0
 
@@ -122,9 +106,9 @@ final class AppModel {
         #endif
     }
 
-    /// True when the selected engine has no key yet, so searching cannot work.
-    var isMissingCredentials: Bool {
-        if providerKind.usesSerpApi {
+    /// True when `kind` has no key yet, so searching with it cannot work.
+    func isMissingCredentials(for kind: SearchProviderKind) -> Bool {
+        if kind.usesSerpApi {
             return credentials.serpApiKey.trimmedForKey.isEmpty
         }
         return credentials.googleAPIKey.trimmedForKey.isEmpty
@@ -158,10 +142,6 @@ final class AppModel {
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let keychain: KeychainStore
-    @ObservationIgnored private var searchTask: Task<Void, Never>?
-    /// Set while a history entry switches the provider, so the provider's
-    /// didSet does not run the search a second time.
-    @ObservationIgnored private var isRestoringHistoryEntry = false
 
     /// The one model every window, and the second display, shares.
     static let shared = AppModel()
@@ -169,7 +149,7 @@ final class AppModel {
     init(defaults: UserDefaults = .standard, keychain: KeychainStore = KeychainStore(service: "Glimpse")) {
         self.defaults = defaults
         self.keychain = keychain
-        providerKind = Self.supportedProvider(
+        lastProviderKind = Self.supportedProvider(
             defaults.string(forKey: Keys.provider).flatMap(SearchProviderKind.init(rawValue:)) ?? .google
         )
         resultCount = min(max(defaults.object(forKey: Keys.resultCount) as? Int ?? 100, 10), 1000)
@@ -191,52 +171,10 @@ final class AppModel {
         )
     }
 
-    /// True once a search has been run, so there is something to refresh.
-    var hasSearched: Bool { phase != .idle }
-
-    /// Runs a search with the selected provider, cancelling any search in flight.
-    func search() {
-        searchTask?.cancel()
-
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else {
-            phase = .idle
-            return
-        }
-
-        let provider = providerKind.makeProvider(credentials: credentials, safeSearch: safeSearch)
-        let count = resultCount
-        let kind = providerKind
-        let startedPrivate = isIncognito
-        phase = .searching
-
-        searchTask = Task {
-            do {
-                let images = try await provider.search(query: query, count: count)
-                guard !Task.isCancelled else { return }
-                results = images
-                phase = images.isEmpty ? .failed("No images found for “\(query)”.") : .loaded
-                // Only searches that found something are worth offering again.
-                // Neither a search started in Incognito nor one that finishes
-                // after Incognito was turned on is recorded.
-                if !images.isEmpty, !startedPrivate, !isIncognito {
-                    history.record(query: query, provider: kind)
-                }
-            } catch {
-                guard !Task.isCancelled else { return }
-                results = []
-                phase = .failed(error.localizedDescription)
-            }
-        }
-    }
-
-    /// Runs a remembered search on the engine it last used.
-    func runHistoryEntry(_ entry: SearchHistoryEntry) {
-        query = entry.query
-        isRestoringHistoryEntry = true
-        providerKind = Self.supportedProvider(entry.provider)
-        isRestoringHistoryEntry = false
-        search()
+    /// Adds a finished search to the history, unless Incognito is on.
+    func recordSearch(query: String, provider: SearchProviderKind) {
+        guard !isIncognito else { return }
+        history.record(query: query, provider: provider)
     }
 
     func togglePin(_ entry: SearchHistoryEntry) {

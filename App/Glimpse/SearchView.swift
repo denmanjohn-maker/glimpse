@@ -7,9 +7,11 @@ struct SlideshowRequest: Identifiable, Hashable {
     let startIndex: Int
 }
 
-/// Main screen: search field, provider picker and a grid of results.
+/// One tab: search field, provider picker and a grid of results.
 struct SearchView: View {
     @Bindable var model: AppModel
+    let tabs: SearchTabs
+    @Bindable var session: SearchSession
     @State private var slideshow: SlideshowRequest?
     @State private var saveRequest: ImageResult?
     @FocusState private var searchFocused: Bool
@@ -54,41 +56,47 @@ struct SearchView: View {
 
     private var searchStack: some View {
         NavigationStack {
-            content
-                .navigationTitle("Glimpse")
-                #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                #endif
-                .toolbar { toolbar }
-                .saveImage($saveRequest)
-                .onAppear { if model.results.isEmpty { searchFocused = true } }
-                .onChange(of: model.focusSearchRequests) {
-                    // A slideshow covers the search box (and on the Mac hides
-                    // the toolbar holding it): close it first.
-                    slideshow = nil
-                    Task { @MainActor in searchFocused = true }
+            VStack(spacing: 0) {
+                if tabs.tabs.count > 1 {
+                    TabStrip(tabs: tabs)
                 }
-                #if os(macOS)
-                .toolbar(slideshow == nil ? .automatic : .hidden, for: .windowToolbar)
-                #endif
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .navigationTitle("Glimpse")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { toolbar }
+            .saveImage($saveRequest)
+            .onAppear { if session.results.isEmpty { searchFocused = true } }
+            .onChange(of: session.focusSearchRequests) {
+                // A slideshow covers the search box (and on the Mac hides
+                // the toolbar holding it): close it first.
+                slideshow = nil
+                Task { @MainActor in searchFocused = true }
+            }
+            #if os(macOS)
+            .toolbar(slideshow == nil ? .automatic : .hidden, for: .windowToolbar)
+            #endif
         }
     }
 
     @ViewBuilder
     private var content: some View {
-        switch model.phase {
-        case .idle where model.isMissingCredentials:
+        switch session.phase {
+        case .idle where session.isMissingCredentials:
             missingKeyView
         case .idle:
             ContentUnavailableView(
                 "Search for Images",
                 systemImage: "photo.on.rectangle.angled",
-                description: Text("Enter a search term to build a slideshow from \(model.providerKind.displayName) image results.")
+                description: Text("Enter a search term to build a slideshow from \(session.providerKind.displayName) image results.")
             )
         case .searching:
-            ProgressView("Searching \(model.providerKind.displayName)…")
+            ProgressView("Searching \(session.providerKind.displayName)…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .failed where model.isMissingCredentials:
+        case .failed where session.isMissingCredentials:
             missingKeyView
         case .failed(let message):
             ContentUnavailableView {
@@ -107,7 +115,7 @@ struct SearchView: View {
         ContentUnavailableView {
             Label("Add Your Search Key", systemImage: "key")
         } description: {
-            if model.providerKind.usesSerpApi {
+            if session.providerKind.usesSerpApi {
                 Text("Glimpse searches Google Images and Bing Images through SerpApi. Create a SerpApi account (there is a free plan), copy your API key and paste it in Settings. It is stored in the Keychain on this device.")
             } else {
                 Text("Google CSE (legacy) needs a Custom Search API key and search engine ID. Add them in Settings, or pick Google or Bing to search through SerpApi.")
@@ -122,7 +130,7 @@ struct SearchView: View {
             Button("Open Settings") { showingSettings = true }
                 .buttonStyle(.borderedProminent)
             #endif
-            if model.providerKind.usesSerpApi {
+            if session.providerKind.usesSerpApi {
                 Link("Get a Key at serpapi.com", destination: AppLinks.serpApiKey)
             }
         }
@@ -131,7 +139,7 @@ struct SearchView: View {
     private var resultsGrid: some View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(Array(model.results.enumerated()), id: \.element.id) { index, image in
+                ForEach(Array(session.results.enumerated()), id: \.element.id) { index, image in
                     Button {
                         slideshow = SlideshowRequest(startIndex: index)
                     } label: {
@@ -156,7 +164,7 @@ struct SearchView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            SearchField(model: model, isFocused: $searchFocused)
+            SearchField(model: model, session: session, isFocused: $searchFocused)
         }
         ToolbarItem(placement: .primaryAction) {
             Button {
@@ -164,15 +172,23 @@ struct SearchView: View {
             } label: {
                 Label("Play Slideshow", systemImage: "play.rectangle")
             }
-            .disabled(model.results.isEmpty || model.phase != .loaded)
+            .disabled(session.results.isEmpty || session.phase != .loaded)
         }
         ToolbarItem {
-            Picker("Search Provider", selection: $model.providerKind) {
+            Picker("Search Provider", selection: $session.providerKind) {
                 ForEach(AppModel.availableProviders) { kind in
                     Text(kind.displayName).tag(kind)
                 }
             }
             .pickerStyle(.menu)
+        }
+        ToolbarItem {
+            Button {
+                tabs.newTab()
+            } label: {
+                Label("New Tab", systemImage: "plus.square.on.square")
+            }
+            .help("New Tab")
         }
         #if os(iOS)
         ToolbarItem(placement: .topBarLeading) {
@@ -186,7 +202,7 @@ struct SearchView: View {
     }
 
     private func slideshowView(for request: SlideshowRequest) -> some View {
-        SlideshowView(model: model, startIndex: request.startIndex) {
+        SlideshowView(model: model, images: session.results, startIndex: request.startIndex) {
             slideshow = nil
         }
     }

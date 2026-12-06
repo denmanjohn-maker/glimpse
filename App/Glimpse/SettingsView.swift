@@ -9,7 +9,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Provider", selection: $model.providerKind) {
+                Picker("Default Engine", selection: $model.lastProviderKind) {
                     ForEach(AppModel.availableProviders) { kind in
                         Text(kind.displayName).tag(kind)
                     }
@@ -29,7 +29,7 @@ struct SettingsView: View {
             } header: {
                 Text("Search")
             } footer: {
-                Text("SafeSearch Off asks the search engine not to filter anything, so results can include explicit adult images, and is only for people 18 or older. Google only offers Off and Strict; Moderate uses Strict there.")
+                Text("Each tab keeps its own engine, picked in the toolbar; new tabs start on the default. SafeSearch Off asks the search engine not to filter anything, so results can include explicit adult images, and is only for people 18 or older. Google only offers Off and Strict; Moderate uses Strict there.")
             }
 
             Section {

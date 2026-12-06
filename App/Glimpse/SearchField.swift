@@ -5,6 +5,7 @@ import GlimpseCore
 /// searches. Shows an Incognito badge, and no history, while Incognito is on.
 struct SearchField: View {
     @Bindable var model: AppModel
+    @Bindable var session: SearchSession
     var isFocused: FocusState<Bool>.Binding
     @State private var confirmingClear = false
 
@@ -14,7 +15,7 @@ struct SearchField: View {
                 .foregroundStyle(model.isIncognito ? AnyShapeStyle(Color.purple) : AnyShapeStyle(.secondary))
                 .accessibilityHidden(true)
 
-            TextField("Search for images", text: $model.query)
+            TextField("Search for images", text: $session.query)
                 .textFieldStyle(.plain)
                 .focused(isFocused)
                 .autocorrectionDisabled()
@@ -22,11 +23,11 @@ struct SearchField: View {
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
                 #endif
-                .onSubmit { model.search() }
+                .onSubmit { session.search() }
 
-            if !model.query.isEmpty {
+            if !session.query.isEmpty {
                 Button {
-                    model.query = ""
+                    session.query = ""
                     isFocused.wrappedValue = true
                 } label: {
                     Image(systemName: "xmark.circle.fill")
@@ -65,7 +66,7 @@ struct SearchField: View {
 
     private var historyMenu: some View {
         Menu {
-            HistoryMenuContent(model: model) { confirmingClear = true }
+            HistoryMenuContent(model: model, run: { session.runHistoryEntry($0) }) { confirmingClear = true }
         } label: {
             Image(systemName: "chevron.down")
                 .font(.caption.weight(.semibold))
@@ -81,10 +82,11 @@ struct SearchField: View {
     }
 }
 
-/// The history list and its actions, shared by the search field's chevron and
-/// the History menu in the menu bar.
+/// The history list and its actions, in the search field's chevron.
 struct HistoryMenuContent: View {
     @Bindable var model: AppModel
+    /// Runs an entry in the tab this menu belongs to.
+    let run: @MainActor (SearchHistoryEntry) -> Void
     /// Asks for confirmation before clearing.
     let onClear: () -> Void
 
@@ -132,7 +134,7 @@ struct HistoryMenuContent: View {
 
     private func entryButton(_ entry: SearchHistoryEntry) -> some View {
         Button {
-            model.runHistoryEntry(entry)
+            run(entry)
         } label: {
             Label(
                 "\(entry.query)  ·  \(entry.provider.displayName)",

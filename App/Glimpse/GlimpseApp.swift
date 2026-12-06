@@ -18,7 +18,7 @@ struct GlimpseApp: App {
 
     var body: some Scene {
         WindowGroup {
-            SearchView(model: model)
+            WindowRoot(model: model)
                 #if os(macOS)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
                     ExternalDisplayWindow.shared.screensChanged(model: model)

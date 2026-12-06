@@ -1,17 +1,44 @@
 import SwiftUI
 import GlimpseCore
 
-/// The "History" and "Slideshow" menus in the menu bar. History lists recent
-/// searches and toggles Incognito; Slideshow has transition, timing and second
-/// display, usable before and during a slideshow. Every item edits the shared
+/// The tab commands and the "History" and "Slideshow" menus in the menu bar.
+/// Tab and History items act on the focused window's current tab; History
+/// also toggles Incognito. Slideshow has transition, timing and second
+/// display, usable before and during a slideshow, and edits the shared
 /// `AppModel`, so a running slideshow follows along.
 struct SlideshowCommands: Commands {
     @Bindable var model: AppModel
+    /// The tabs of the focused window, if any.
+    @FocusedValue(\.searchTabs) private var tabs
 
     var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button("New Tab") { tabs?.newTab() }
+                .keyboardShortcut("t", modifiers: .command)
+                .disabled(tabs == nil)
+            // Takes ⌘W from Close (window) only while there is a tab to
+            // close, so the last tab's ⌘W still closes the window.
+            Button("Close Tab") {
+                if let tabs { tabs.close(tabs.selectedID) }
+            }
+            .keyboardShortcut(hasSeveralTabs ? KeyboardShortcut("w", modifiers: .command) : nil)
+            .disabled(!hasSeveralTabs)
+        }
+
+        CommandGroup(before: .windowArrangement) {
+            Button("Show Next Tab") { tabs?.selectNext() }
+                .keyboardShortcut(.tab, modifiers: .control)
+                .disabled(!hasSeveralTabs)
+            Button("Show Previous Tab") { tabs?.selectPrevious() }
+                .keyboardShortcut(.tab, modifiers: [.control, .shift])
+                .disabled(!hasSeveralTabs)
+            Divider()
+        }
+
         CommandMenu("History") {
-            Button("Find Images") { model.focusSearchRequests += 1 }
+            Button("Find Images") { tabs?.selected.focusSearchRequests += 1 }
                 .keyboardShortcut("f", modifiers: .command)
+                .disabled(tabs == nil)
             Toggle("Incognito", isOn: $model.isIncognito)
                 .keyboardShortcut("n", modifiers: [.command, .shift])
             Divider()
@@ -22,10 +49,11 @@ struct SlideshowCommands: Commands {
             } else {
                 ForEach((model.history.pinned + model.history.recent).prefix(15)) { entry in
                     Button {
-                        model.runHistoryEntry(entry)
+                        tabs?.selected.runHistoryEntry(entry)
                     } label: {
                         Label(entry.query, systemImage: entry.isPinned ? "pin.fill" : "clock")
                     }
+                    .disabled(tabs == nil)
                 }
                 Divider()
                 Button("Clear Recent Searches") { model.clearHistory(keepPinned: true) }
@@ -66,6 +94,8 @@ struct SlideshowCommands: Commands {
             #endif
         }
     }
+
+    private var hasSeveralTabs: Bool { (tabs?.tabs.count ?? 0) > 1 }
 
     #if os(macOS)
     @ViewBuilder
